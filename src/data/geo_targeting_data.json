@@ -1,0 +1,973 @@
+{
+  "schemaVersion": "1.0",
+  "source": {
+    "file": "地理投放策略_資料包.xlsx",
+    "version": "版本：2026-12-09｜範圍：美國 20 間實體店，2018–2019｜群一費米為 7 店（不含 Alaska）",
+    "sha256": "080f1c83e4b661b04fd7fc1001494b7f1449f482417da6c4bfa0a5688431f9e0"
+  },
+  "constants": {
+    "usAnnualizedGrossProfit": 3861539.19,
+    "us2019GrossProfit": 4587686.97,
+    "groupAnnualizedGrossProfit": 1493329.28,
+    "groupAnnualNewCustomers": 492
+  },
+  "stores": [
+    {
+      "id": "Connecticut",
+      "state": "Connecticut",
+      "group": 1,
+      "county": "Fairfield County",
+      "fips": "09001",
+      "latitude": 41.227413,
+      "longitude": -73.367061,
+      "population20km": 943652,
+      "population35km": 1911512,
+      "areaM2": 2000,
+      "historicalCustomers": 316,
+      "annualNewCustomers": 60.5,
+      "annualizedGrossProfit": 199672.305,
+      "revenue2018_2019": 702033.77,
+      "grossProfit2018_2019": 399344.61,
+      "source": {
+        "catchment": "商圈_7店!A2:L2",
+        "metrics": "門市指標_20店"
+      }
+    },
+    {
+      "id": "Iowa",
+      "state": "Iowa",
+      "group": 1,
+      "county": "Polk County",
+      "fips": "19153",
+      "latitude": 41.684816,
+      "longitude": -93.568971,
+      "population20km": 487997,
+      "population35km": 487997,
+      "areaM2": 2000,
+      "historicalCustomers": 276,
+      "annualNewCustomers": 57.5,
+      "annualizedGrossProfit": 211878.195,
+      "revenue2018_2019": 722026.67,
+      "grossProfit2018_2019": 423756.39,
+      "source": {
+        "catchment": "商圈_7店!A3:L3",
+        "metrics": "門市指標_20店"
+      }
+    },
+    {
+      "id": "Kansas",
+      "state": "Kansas",
+      "group": 1,
+      "county": "Johnson County",
+      "fips": "20091",
+      "latitude": 38.883907,
+      "longitude": -94.82233,
+      "population20km": 600264,
+      "population35km": 765639,
+      "areaM2": 2000,
+      "historicalCustomers": 291,
+      "annualNewCustomers": 78,
+      "annualizedGrossProfit": 213433,
+      "revenue2018_2019": 725606.25,
+      "grossProfit2018_2019": 426866,
+      "source": {
+        "catchment": "商圈_7店!A4:L4",
+        "metrics": "門市指標_20店"
+      }
+    },
+    {
+      "id": "Nevada",
+      "state": "Nevada",
+      "group": 1,
+      "county": "Clark County",
+      "fips": "32003",
+      "latitude": 36.214257,
+      "longitude": -115.013812,
+      "population20km": 2246415,
+      "population35km": 2246415,
+      "areaM2": 2000,
+      "historicalCustomers": 323,
+      "annualNewCustomers": 73.5,
+      "annualizedGrossProfit": 209095.975,
+      "revenue2018_2019": 716955.71,
+      "grossProfit2018_2019": 418191.95,
+      "source": {
+        "catchment": "商圈_7店!A5:L5",
+        "metrics": "門市指標_20店"
+      }
+    },
+    {
+      "id": "New Mexico",
+      "state": "New Mexico",
+      "group": 1,
+      "county": "Bernalillo County",
+      "fips": "35001",
+      "latitude": 35.053628,
+      "longitude": -106.66908,
+      "population20km": 678578,
+      "population35km": 678578,
+      "areaM2": 1645,
+      "historicalCustomers": 326,
+      "annualNewCustomers": 70.5,
+      "annualizedGrossProfit": 229808.9,
+      "revenue2018_2019": 778500.25,
+      "grossProfit2018_2019": 459617.8,
+      "source": {
+        "catchment": "商圈_7店!A6:L6",
+        "metrics": "門市指標_20店"
+      }
+    },
+    {
+      "id": "Oregon",
+      "state": "Oregon",
+      "group": 1,
+      "county": "Multnomah County",
+      "fips": "41051",
+      "latitude": 45.547711,
+      "longitude": -122.417363,
+      "population20km": 810964,
+      "population35km": 1295798,
+      "areaM2": 2000,
+      "historicalCustomers": 303,
+      "annualNewCustomers": 77,
+      "annualizedGrossProfit": 211729.425,
+      "revenue2018_2019": 734889.59,
+      "grossProfit2018_2019": 423458.85,
+      "source": {
+        "catchment": "商圈_7店!A7:L7",
+        "metrics": "門市指標_20店"
+      }
+    },
+    {
+      "id": "South Carolina",
+      "state": "South Carolina",
+      "group": 1,
+      "county": "Greenville County",
+      "fips": "45045",
+      "latitude": 34.892645,
+      "longitude": -82.372077,
+      "population20km": 519082,
+      "population35km": 645136,
+      "areaM2": 2000,
+      "historicalCustomers": 312,
+      "annualNewCustomers": 75,
+      "annualizedGrossProfit": 217711.48,
+      "revenue2018_2019": 742103.84,
+      "grossProfit2018_2019": 435422.96,
+      "source": {
+        "catchment": "商圈_7店!A8:L8",
+        "metrics": "門市指標_20店"
+      }
+    }
+  ],
+  "counties": [
+    {
+      "storeId": "Connecticut",
+      "county": "Fairfield County",
+      "state": "Connecticut",
+      "fips": "09001",
+      "latitude": 41.227413,
+      "longitude": -73.367061,
+      "distanceKm": 0,
+      "population": 943652,
+      "source": "商圈郡清單!A2:I2"
+    },
+    {
+      "storeId": "Connecticut",
+      "county": "Westchester County",
+      "state": "New York",
+      "fips": "36119",
+      "latitude": 41.152686,
+      "longitude": -73.745753,
+      "distanceKm": 32.76,
+      "population": 967860,
+      "source": "商圈郡清單!A3:I3"
+    },
+    {
+      "storeId": "Iowa",
+      "county": "Polk County",
+      "state": "Iowa",
+      "fips": "19153",
+      "latitude": 41.684816,
+      "longitude": -93.568971,
+      "distanceKm": 0,
+      "population": 487997,
+      "source": "商圈郡清單!A4:I4"
+    },
+    {
+      "storeId": "Kansas",
+      "county": "Johnson County",
+      "state": "Kansas",
+      "fips": "20091",
+      "latitude": 38.883907,
+      "longitude": -94.82233,
+      "distanceKm": 0,
+      "population": 600264,
+      "source": "商圈郡清單!A5:I5"
+    },
+    {
+      "storeId": "Kansas",
+      "county": "Wyandotte County",
+      "state": "Kansas",
+      "fips": "20209",
+      "latitude": 39.115384,
+      "longitude": -94.763087,
+      "distanceKm": 26.24,
+      "population": 165375,
+      "source": "商圈郡清單!A6:I6"
+    },
+    {
+      "storeId": "Nevada",
+      "county": "Clark County",
+      "state": "Nevada",
+      "fips": "32003",
+      "latitude": 36.214257,
+      "longitude": -115.013812,
+      "distanceKm": 0,
+      "population": 2246415,
+      "source": "商圈郡清單!A7:I7"
+    },
+    {
+      "storeId": "New Mexico",
+      "county": "Bernalillo County",
+      "state": "New Mexico",
+      "fips": "35001",
+      "latitude": 35.053628,
+      "longitude": -106.66908,
+      "distanceKm": 0,
+      "population": 678578,
+      "source": "商圈郡清單!A8:I8"
+    },
+    {
+      "storeId": "Oregon",
+      "county": "Multnomah County",
+      "state": "Oregon",
+      "fips": "41051",
+      "latitude": 45.547711,
+      "longitude": -122.417363,
+      "distanceKm": 0,
+      "population": 810964,
+      "source": "商圈郡清單!A9:I9"
+    },
+    {
+      "storeId": "Oregon",
+      "county": "Clark County",
+      "state": "Washington",
+      "fips": "53011",
+      "latitude": 45.77173,
+      "longitude": -122.485953,
+      "distanceKm": 25.47,
+      "population": 484834,
+      "source": "商圈郡清單!A10:I10"
+    },
+    {
+      "storeId": "South Carolina",
+      "county": "Greenville County",
+      "state": "South Carolina",
+      "fips": "45045",
+      "latitude": 34.892645,
+      "longitude": -82.372077,
+      "distanceKm": 0,
+      "population": 519082,
+      "source": "商圈郡清單!A11:I11"
+    },
+    {
+      "storeId": "South Carolina",
+      "county": "Pickens County",
+      "state": "South Carolina",
+      "fips": "45077",
+      "latitude": 34.885368,
+      "longitude": -82.723377,
+      "distanceKm": 32.05,
+      "population": 126054,
+      "source": "商圈郡清單!A12:I12"
+    }
+  ],
+  "scenarios": {
+    "conservative": {
+      "targetRatio": 0.045,
+      "monthlyFrequency": 1,
+      "months": 12,
+      "cpm": 5.6,
+      "ctr": 0.0049,
+      "cvr": 0.0054,
+      "incrementality": 0.46,
+      "firstPurchaseGrossProfit": 663,
+      "followUpGrossProfit": 570,
+      "grossProfitPerCustomer": 1233,
+      "budget": 19011.742847999994,
+      "source": "費米估算!B4:B31"
+    },
+    "base": {
+      "targetRatio": 0.05,
+      "monthlyFrequency": 1,
+      "months": 12,
+      "cpm": 5,
+      "ctr": 0.0051,
+      "cvr": 0.0057,
+      "incrementality": 0.5,
+      "firstPurchaseGrossProfit": 952,
+      "followUpGrossProfit": 633,
+      "grossProfitPerCustomer": 1585,
+      "budget": 18860.856,
+      "source": "費米估算!C4:C31"
+    },
+    "optimistic": {
+      "targetRatio": 0.055,
+      "monthlyFrequency": 1,
+      "months": 12,
+      "cpm": 4.4,
+      "ctr": 0.0053,
+      "cvr": 0.006,
+      "incrementality": 0.54,
+      "firstPurchaseGrossProfit": 1241,
+      "followUpGrossProfit": 696,
+      "grossProfitPerCustomer": 1937,
+      "budget": 18257.308608000003,
+      "source": "費米估算!D4:D31"
+    }
+  },
+  "default": {
+    "scope": "all",
+    "radiusKm": 20,
+    "scenario": "base"
+  },
+  "simulationRules": {
+    "budgetMin": 0,
+    "budgetMax": 60000,
+    "radiusMin": 5,
+    "radiusMax": 35,
+    "targetRatioMin": 0.01,
+    "targetRatioMax": 0.1,
+    "frequencyMin": 1,
+    "frequencyMax": 5,
+    "populationMethod": "county centroid threshold, deduplicate FIPS",
+    "budgetConstraint": "min(required impressions, affordable impressions)",
+    "reachMethod": "impressions / (monthlyFrequency * months)"
+  },
+  "sourceRows": {
+    "新客基準": [
+      [
+        "項目",
+        "數值",
+        "單位",
+        "計算方式／說明"
+      ],
+      [
+        "美國 20 店平均年化毛利",
+        3861539.19,
+        "$",
+        "2018＋2019 毛利 ÷ 2；費米「占美國年毛利」分母"
+      ],
+      [
+        "美國 20 店 2019 年毛利",
+        4587686.97,
+        "$",
+        "參考用"
+      ],
+      [
+        "群一 7 店平均年化毛利",
+        1493329.28,
+        "$",
+        "不含 Alaska"
+      ],
+      [
+        "群一 7 店年新客數",
+        492,
+        "人",
+        "首單（全美實體店最早一筆）落在 2018–2019 的顧客 ÷ 2"
+      ],
+      [
+        "新客首單營收 平均",
+        2122.2469,
+        "$",
+        "群一 2018–2019 新客，n = 984"
+      ],
+      [
+        "新客首單營收 中位數",
+        1133.325,
+        "$",
+        null
+      ],
+      [
+        "新客首單毛利 平均",
+        1240.9895,
+        "$",
+        "費米樂觀情境首單毛利"
+      ],
+      [
+        "新客首單毛利 中位數（實際）",
+        618.085,
+        "$",
+        "參考；費米保守用折算值 $663（見下）"
+      ],
+      [
+        "新客 12 個月內回購率",
+        0.4177,
+        "%",
+        "2018 年新客（n = 486），首單後 365 天內再下單"
+      ],
+      [
+        "回購者 12 個月後續毛利 平均",
+        1515.4715,
+        "$",
+        null
+      ],
+      [
+        "每位新客 12 個月後續毛利 期望值",
+        633.0056,
+        "$",
+        "＝ 回購率 × 回購者平均；費米基準 $633"
+      ],
+      [
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        "保守首單毛利（折算）",
+        662.7147977398388,
+        null,
+        "首單毛利平均 × 營收中位數 ÷ 營收平均（≈ $663，費米保守情境）"
+      ]
+    ],
+    "外部_廣告基準": [
+      [
+        "參數",
+        "數值",
+        "採用方式",
+        "來源",
+        "資料年份",
+        "網址",
+        "備註"
+      ],
+      [
+        "CPM（網路展示廣告）",
+        "$2–10",
+        "基準取 $5",
+        "Linear Design, How Much Do Display Ads Cost",
+        "2026",
+        "https://lineardesign.com/blog/how-much-do-display-ads-cost/",
+        "部落格／業者資料"
+      ],
+      [
+        "CPM（全格式綜合）",
+        "$4.42",
+        "佐證基準 $5",
+        "ANA Programmatic Transparency Benchmark Q1",
+        "2026",
+        "https://s3.amazonaws.com/media.mediapost.com/uploads/ANAq1ProggrammaticTransparencyBenchmarkReport.pdf",
+        "含 web、mobile、CTV"
+      ],
+      [
+        "CTR（多媒體廣告，電商）",
+        "0.51%",
+        "基準",
+        "WordStream, Google Ads Industry Benchmarks",
+        "2016",
+        "https://www.wordstream.com/blog/ws/2016/02/29/google-adwords-industry-benchmarks",
+        "各產業 0.46%–0.72%；資料偏舊"
+      ],
+      [
+        "CVR（多媒體廣告，全產業）",
+        "0.57%",
+        "基準",
+        "Instapage, Google Ads Industry Benchmarks",
+        "2016–2019",
+        "https://instapage.com/blog/google-ads-industry-benchmarks",
+        "搜尋廣告 4.40% 不適用"
+      ],
+      [
+        "轉換增幅（432 場 GDN 實驗）",
+        "中位數 8.1%；平均 19.9%；加權平均 25.3%",
+        "對照增量比例",
+        "Johnson, Lewis & Nubbemeyer (2017), The Online Display Ad Effectiveness Funnel & Carryover",
+        "2017",
+        "https://marketing.wharton.upenn.edu/wp-content/uploads/2017/08/Johnson-Garrett-PAPER-VERSION-2.pdf",
+        "184 場有轉換資料；10–90% 區間 −8.9%～83.4%。推得新客增幅 8.4%–14.5% 落在中位數與平均之間；以中位數反推增量比例約 36%"
+      ],
+      [
+        "歸因高估",
+        "觀察法常高估廣告效果",
+        "增量比例 < 100% 的理由",
+        "Gordon, Zettelmeyer, Bhargava & Chapsky (2019), Marketing Science",
+        "2019",
+        "https://www.kellogg.northwestern.edu/faculty/gordon_b/files/fb_comparison.pdf",
+        "Facebook 15 場實驗"
+      ],
+      [
+        "年度購買意向（所有科技產品）",
+        "84% 家庭",
+        "佐證鎖定比例（÷12 ≈ 7%/月）",
+        "CTA, 2023 U.S. Consumer Technology Ownership & Market Potential",
+        "2023",
+        "https://www.cta.tech/Resources/Newsroom/Media-Releases/2023/May/Smartphones-Most-Owned-Tech",
+        "n = 2,615 成人"
+      ],
+      [
+        "年度購買意向（電視）",
+        "38% 家庭",
+        "佐證鎖定比例（÷12 ≈ 3.2%/月）",
+        "CTA, 2026 U.S. Consumer Technology Ownership & Market Potential（Preview）",
+        "2026",
+        "https://www.cta.tech/media/rxuedrny/2026-us-omp-report-preview.pdf",
+        "同報告智慧型手機 47%（單一品類，非整體）"
+      ],
+      [
+        "主商圈車程",
+        "10–20 分鐘（占顧客 50–80%）",
+        "投放半徑 20 km",
+        "GrowthFactor, Market Area",
+        "—",
+        "https://www.growthfactor.ai/resources/blog/market-area",
+        "一般零售準則"
+      ],
+      [
+        "零售引力模型",
+        "店面積越大、吸引力與商圈越大",
+        "理論依據",
+        "Huff, D. L. (1963), Land Economics 39(1)",
+        "1963",
+        null,
+        null
+      ]
+    ],
+    "損益兩平": [
+      [
+        "損益兩平分析（其他參數固定時，單一參數的臨界值）",
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        "條件：CTR × CVR × 增量比例 × 每位新客 12 個月毛利 ＝ CPM ÷ 1,000（年曝光數相互抵銷，不影響是否兩平）",
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        "項目",
+        "保守",
+        "基準",
+        "樂觀",
+        "公式"
+      ],
+      [
+        "每次曝光增量毛利",
+        0.0150075828,
+        0.023037975000000002,
+        0.033262164000000004,
+        "CTR × CVR × 增量比例 × 每客毛利"
+      ],
+      [
+        "每次曝光成本",
+        0.0056,
+        0.005,
+        0.0044,
+        "CPM ÷ 1,000"
+      ],
+      [
+        "安全倍數",
+        2.6799255,
+        4.607595000000001,
+        7.559582727272728,
+        "每次曝光毛利 ÷ 每次曝光成本"
+      ],
+      [
+        "CVR 兩平點",
+        0.002014981386609441,
+        0.0012370878950949463,
+        0.0007936946014697059,
+        "CPM÷1000 ÷ (CTR × 增量比例 × 每客毛利)"
+      ],
+      [
+        "CTR 兩平點",
+        0.0018284090359974557,
+        0.0011068681166638997,
+        0.0007010968979649069,
+        "CPM÷1000 ÷ (CVR × 增量比例 × 每客毛利)"
+      ],
+      [
+        "增量比例 兩平點",
+        0.17164656256302646,
+        0.1085164820258725,
+        0.07143251413227354,
+        "CPM÷1000 ÷ (CTR × CVR × 每客毛利)"
+      ],
+      [
+        "每位新客 12 個月毛利 兩平點",
+        460.0874166091557,
+        343.99724802201575,
+        256.2310738411367,
+        "CPM÷1000 ÷ (CTR × CVR × 增量比例)"
+      ],
+      [
+        "CPM 兩平點",
+        15.0075828,
+        23.037975000000003,
+        33.262164000000006,
+        "1000 × CTR × CVR × 增量比例 × 每客毛利"
+      ],
+      [
+        "所需增量新客",
+        15.419093956204375,
+        11.899593690851734,
+        9.425559425916367,
+        "投放成本 ÷ 每客毛利"
+      ],
+      [
+        "每位增量新客成本上限",
+        1233,
+        1585,
+        1937,
+        "＝每位新客 12 個月毛利"
+      ]
+    ],
+    "費米估算": [
+      [
+        "群一 7 店地理定向廣告：費米估算（年）",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        "藍字＝輸入（可修改）；黑字＝公式；綠字＝連結其他工作表。基準＝保守與樂觀的平均。",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        "步驟",
+        "保守",
+        "基準",
+        "樂觀",
+        "單位",
+        "類別",
+        "來源／說明"
+      ],
+      [
+        "商圈人口（7 店 20 km 合計）",
+        6286952,
+        6286952,
+        6286952,
+        "人",
+        "外部",
+        "普查局郡人口 2018–19 平均；門市假設在各州人口最多的郡"
+      ],
+      [
+        "鎖定潛在買家比例",
+        0.045,
+        0.05,
+        0.055,
+        "%",
+        "假設",
+        "CTA：84% 家庭一年內計畫購買科技產品（≈7%/月）、電視 38%（≈3.2%/月）；取兩者之間"
+      ],
+      [
+        "每人每月曝光次數",
+        1,
+        1,
+        1,
+        "次",
+        "假設",
+        "活動設計條件"
+      ],
+      [
+        "投放月數",
+        12,
+        12,
+        12,
+        "月",
+        "假設",
+        null
+      ],
+      [
+        "年曝光數",
+        3394954.0799999996,
+        3772171.2,
+        4149388.32,
+        "次",
+        "費米",
+        "商圈人口 × 鎖定比例 × 每月曝光 × 月數"
+      ],
+      [
+        "CPM（每千次曝光成本）",
+        5.6,
+        5,
+        4.4,
+        "$",
+        "外部",
+        "網路展示廣告 $2–10、ANA 綜合 $4.42；保守／樂觀 ±$0.6"
+      ],
+      [
+        "投放成本",
+        19011.742847999994,
+        18860.856,
+        18257.308608000003,
+        "$",
+        "費米",
+        "年曝光數 ÷ 1,000 × CPM（未含素材製作費）"
+      ],
+      [
+        "點擊率 CTR",
+        0.0049,
+        0.0051,
+        0.0053,
+        "%",
+        "外部",
+        "WordStream 多媒體廣告電商 0.51%；±0.02 個百分點"
+      ],
+      [
+        "點擊數",
+        16635.274992,
+        19238.07312,
+        21991.758095999998,
+        "次",
+        "費米",
+        null
+      ],
+      [
+        "購買轉換率 CVR",
+        0.0054,
+        0.0057,
+        0.006,
+        "%",
+        "外部",
+        "Instapage 多媒體廣告全產業 0.57%；±0.03 個百分點"
+      ],
+      [
+        "歸因新客",
+        89.83048495679999,
+        109.657016784,
+        131.950548576,
+        "人",
+        "費米",
+        "點廣告後購買的人"
+      ],
+      [
+        "增量比例（扣除本來就會買的）",
+        0.46,
+        0.5,
+        0.54,
+        "%",
+        "假設",
+        "推得新客增幅介於 432 場實驗中位數 8.1% 與平均 19.9% 之間（Johnson et al., 2017）"
+      ],
+      [
+        "增量新客",
+        41.322023080128,
+        54.828508392,
+        71.25329623104,
+        "人",
+        "費米",
+        null
+      ],
+      [
+        "群一現有年新客",
+        492,
+        492,
+        492,
+        "人",
+        "資料",
+        null
+      ],
+      [
+        "新客增幅（占現有年新客）",
+        0.08398785178887805,
+        0.11144005770731708,
+        0.14482377282731707,
+        "%",
+        "費米",
+        "合理性檢查"
+      ],
+      [
+        "首單毛利",
+        663,
+        952,
+        1241,
+        "$",
+        "資料",
+        "樂觀＝首單毛利平均；保守＝依營收中位數／平均折算；基準＝兩者平均"
+      ],
+      [
+        "12 個月後續毛利",
+        570,
+        633,
+        696,
+        "$",
+        "資料",
+        "期望值 $633（新客基準）；保守／樂觀 ±10%"
+      ],
+      [
+        "每位新客 12 個月毛利",
+        1233,
+        1585,
+        1937,
+        "$",
+        "費米",
+        null
+      ],
+      [
+        "增量毛利（廣告效益）",
+        50950.05445779782,
+        86903.18580132001,
+        138017.63479952447,
+        "$",
+        "費米",
+        null
+      ],
+      [
+        "增量貢獻",
+        31938.311609797827,
+        68042.32980132001,
+        119760.32619152447,
+        "$",
+        "費米",
+        "增量毛利 − 投放成本"
+      ],
+      [
+        "美國 20 店平均年化毛利",
+        3861539.19,
+        3861539.19,
+        3861539.19,
+        "$",
+        "資料",
+        null
+      ],
+      [
+        "占美國年毛利",
+        0.008270875948250529,
+        0.01762052032969786,
+        0.031013624438063638,
+        "%",
+        "費米",
+        "簡報主數字"
+      ],
+      [
+        "群一 7 店平均年化毛利",
+        1493329.28,
+        1493329.28,
+        1493329.28,
+        "$",
+        "資料",
+        null
+      ],
+      [
+        "占群一年毛利",
+        0.021387320290001833,
+        0.0455641838090257,
+        0.08019686468045713,
+        "%",
+        "費米",
+        null
+      ],
+      [
+        "美國 20 店 2019 年毛利",
+        4587686.97,
+        4587686.97,
+        4587686.97,
+        "$",
+        "資料",
+        null
+      ],
+      [
+        "參考：占美國 2019 年毛利",
+        0.006961746042973335,
+        0.01483151100898238,
+        0.026104729240392022,
+        "%",
+        "費米",
+        null
+      ],
+      [
+        "每位增量新客成本",
+        460.08741660915564,
+        343.9972480220158,
+        256.2310738411368,
+        "$",
+        "費米",
+        null
+      ],
+      [
+        "每投入 $1 回收毛利",
+        2.679925500000001,
+        4.607595000000001,
+        7.559582727272725,
+        "x",
+        "費米",
+        null
+      ]
+    ]
+  },
+  "sourceFormulas": {
+    "B4": "=商圈_7店!$G$9",
+    "C4": "=商圈_7店!$G$9",
+    "D4": "=商圈_7店!$G$9",
+    "B8": "=B4*B5*B6*B7",
+    "C8": "=C4*C5*C6*C7",
+    "D8": "=D4*D5*D6*D7",
+    "B10": "=B8/1000*B9",
+    "C10": "=C8/1000*C9",
+    "D10": "=D8/1000*D9",
+    "B12": "=B8*B11",
+    "C12": "=C8*C11",
+    "D12": "=D8*D11",
+    "B14": "=B12*B13",
+    "C14": "=C12*C13",
+    "D14": "=D12*D13",
+    "B16": "=B14*B15",
+    "C16": "=C14*C15",
+    "D16": "=D14*D15",
+    "B17": "=新客基準!$B$5",
+    "C17": "=新客基準!$B$5",
+    "D17": "=新客基準!$B$5",
+    "B18": "=B16/B17",
+    "C18": "=C16/C17",
+    "D18": "=D16/D17",
+    "B19": "=ROUND(新客基準!$B$14,0)",
+    "C19": "=AVERAGE(B19,D19)",
+    "D19": "=ROUND(新客基準!$B$8,0)",
+    "B21": "=B19+B20",
+    "C21": "=C19+C20",
+    "D21": "=D19+D20",
+    "B22": "=B16*B21",
+    "C22": "=C16*C21",
+    "D22": "=D16*D21",
+    "B23": "=B22-B10",
+    "C23": "=C22-C10",
+    "D23": "=D22-D10",
+    "B24": "=新客基準!$B$2",
+    "C24": "=新客基準!$B$2",
+    "D24": "=新客基準!$B$2",
+    "B25": "=B23/B24",
+    "C25": "=C23/C24",
+    "D25": "=D23/D24",
+    "B26": "=新客基準!$B$4",
+    "C26": "=新客基準!$B$4",
+    "D26": "=新客基準!$B$4",
+    "B27": "=B23/B26",
+    "C27": "=C23/C26",
+    "D27": "=D23/D26",
+    "B28": "=新客基準!$B$3",
+    "C28": "=新客基準!$B$3",
+    "D28": "=新客基準!$B$3",
+    "B29": "=B23/B28",
+    "C29": "=C23/C28",
+    "D29": "=D23/D28",
+    "B30": "=B10/B16",
+    "C30": "=C10/C16",
+    "D30": "=D10/D16",
+    "B31": "=B22/B10",
+    "C31": "=C22/C10",
+    "D31": "=D22/D10"
+  }
+}

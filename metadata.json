@@ -1,0 +1,6 @@
+{
+  "name": "BAC | Geo-Targeting Strategy Simulator",
+  "description": "3D interactive geo-targeting advertising strategy simulator for BAC commercial presentation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
