@@ -1,3 +1,6 @@
+import type { ScopeId } from '../../data/types';
+import { getStateCityProfile, type LandmarkFootprint } from './stateProfiles';
+
 export interface CityBuilding {
   id: string;
   x: number;
@@ -55,6 +58,7 @@ export interface CitizenRuntimeInfo extends SimulatedCitizen {
 }
 
 export interface GeneratedCityLayout {
+  scope: ScopeId;
   buildings: CityBuilding[];
   trees: CityTree[];
   citizens: SimulatedCitizen[];
@@ -107,13 +111,29 @@ function shuffleInPlace<T>(arr: T[], rng: () => number): T[] {
   return arr;
 }
 
-function isInCentralStorePlaza(x: number, z: number): boolean {
-  return Math.abs(x) < 3.4 && Math.abs(z) < 3.4;
+function collidesWithLandmarks(
+  x: number,
+  z: number,
+  padX: number,
+  padZ: number,
+  landmarks: LandmarkFootprint[]
+): boolean {
+  for (const lm of landmarks) {
+    if (Math.abs(x - lm.x) < lm.rx + padX && Math.abs(z - lm.z) < lm.rz + padZ) {
+      return true;
+    }
+  }
+  return false;
 }
 
-export function generateCityLayout(): GeneratedCityLayout {
-  const rng = createSeededRng(20261209);
-  const taRng = createSeededRng(987654321); // Completely independent stream for TA assignment
+export function generateCityLayout(scope: ScopeId = 'all'): GeneratedCityLayout {
+  const profile = getStateCityProfile(scope);
+  const rng = createSeededRng(20261209 + profile.seedOffset * 7919);
+  const taRng = createSeededRng(987654321 + profile.seedOffset * 3571);
+
+  const plazaHalf = profile.storeSpec.plazaHalfSize;
+  const isInCentralStorePlaza = (x: number, z: number) =>
+    Math.abs(x) < plazaHalf && Math.abs(z) < plazaHalf;
 
   const buildings: CityBuilding[] = [];
   const trees: CityTree[] = [];
@@ -121,10 +141,18 @@ export function generateCityLayout(): GeneratedCityLayout {
   const blockCenters: Array<{ cx: number; cz: number; sizeX: number; sizeZ: number }> = [];
   for (let ix = 0; ix < ROAD_LINES.length - 1; ix++) {
     for (let iz = 0; iz < ROAD_LINES.length - 1; iz++) {
-      const x0 = ROAD_LINES[ix] + (ROAD_LINES[ix] === 0 ? MAIN_ROAD_HALF_WIDTH : ROAD_HALF_WIDTH) + 0.35;
-      const x1 = ROAD_LINES[ix + 1] - (ROAD_LINES[ix + 1] === 0 ? MAIN_ROAD_HALF_WIDTH : ROAD_HALF_WIDTH) - 0.35;
-      const z0 = ROAD_LINES[iz] + (ROAD_LINES[iz] === 0 ? MAIN_ROAD_HALF_WIDTH : ROAD_HALF_WIDTH) + 0.35;
-      const z1 = ROAD_LINES[iz + 1] - (ROAD_LINES[iz + 1] === 0 ? MAIN_ROAD_HALF_WIDTH : ROAD_HALF_WIDTH) - 0.35;
+      const x0 =
+        ROAD_LINES[ix] + (ROAD_LINES[ix] === 0 ? MAIN_ROAD_HALF_WIDTH : ROAD_HALF_WIDTH) + 0.35;
+      const x1 =
+        ROAD_LINES[ix + 1] -
+        (ROAD_LINES[ix + 1] === 0 ? MAIN_ROAD_HALF_WIDTH : ROAD_HALF_WIDTH) -
+        0.35;
+      const z0 =
+        ROAD_LINES[iz] + (ROAD_LINES[iz] === 0 ? MAIN_ROAD_HALF_WIDTH : ROAD_HALF_WIDTH) + 0.35;
+      const z1 =
+        ROAD_LINES[iz + 1] -
+        (ROAD_LINES[iz + 1] === 0 ? MAIN_ROAD_HALF_WIDTH : ROAD_HALF_WIDTH) -
+        0.35;
       blockCenters.push({
         cx: (x0 + x1) * 0.5,
         cz: (z0 + z1) * 0.5,
@@ -137,7 +165,12 @@ export function generateCityLayout(): GeneratedCityLayout {
   let bIdx = 0;
   for (const block of blockCenters) {
     const distFromCenter = Math.hypot(block.cx, block.cz);
-    if (distFromCenter < 3.2) continue;
+    if (distFromCenter < plazaHalf - 0.1) continue;
+
+    // Skip generic block buildings wherever a real-world state landmark sits
+    if (collidesWithLandmarks(block.cx, block.cz, 0.35, 0.35, profile.landmarks)) {
+      continue;
+    }
 
     const isParkBlock =
       (Math.abs(block.cx - 8.6) < 1.5 && Math.abs(block.cz + 8.6) < 1.5) ||
@@ -146,12 +179,16 @@ export function generateCityLayout(): GeneratedCityLayout {
 
     if (isParkBlock) {
       for (let t = 0; t < 5; t++) {
-        trees.push({
-          x: block.cx + (rng() - 0.5) * (block.sizeX * 0.72),
-          z: block.cz + (rng() - 0.5) * (block.sizeZ * 0.72),
-          scale: 0.78 + rng() * 0.48,
-          toneShift: rng(),
-        });
+        const tx = block.cx + (rng() - 0.5) * (block.sizeX * 0.72);
+        const tz = block.cz + (rng() - 0.5) * (block.sizeZ * 0.72);
+        if (!collidesWithLandmarks(tx, tz, 0.4, 0.4, profile.landmarks)) {
+          trees.push({
+            x: tx,
+            z: tz,
+            scale: 0.78 + rng() * 0.48,
+            toneShift: rng(),
+          });
+        }
       }
       continue;
     }
@@ -180,9 +217,14 @@ export function generateCityLayout(): GeneratedCityLayout {
       }
 
       if (isInCentralStorePlaza(bx, bz)) continue;
+      if (collidesWithLandmarks(bx, bz, bw * 0.5 + 0.3, bd * 0.5 + 0.3, profile.landmarks)) {
+        continue;
+      }
 
-      const isCommercial = distFromCenter < 9.8;
-      const baseH = isCommercial ? 1.55 + rng() * 1.65 : 0.9 + rng() * 1.15;
+      const isCommercial = distFromCenter < profile.theme.commercialRadius;
+      const baseH =
+        (isCommercial ? 1.55 + rng() * 1.65 : 0.9 + rng() * 1.15) *
+        profile.theme.heightMultiplier;
 
       buildings.push({
         id: `B-${++bIdx}`,
@@ -202,7 +244,10 @@ export function generateCityLayout(): GeneratedCityLayout {
     for (let t = 0; t < treeCount; t++) {
       const cornerX = block.cx + (t === 0 ? -1 : 1) * (block.sizeX * 0.44);
       const cornerZ = block.cz + (rng() > 0.5 ? 1 : -1) * (block.sizeZ * 0.44);
-      if (!isInCentralStorePlaza(cornerX, cornerZ)) {
+      if (
+        !isInCentralStorePlaza(cornerX, cornerZ) &&
+        !collidesWithLandmarks(cornerX, cornerZ, 0.45, 0.45, profile.landmarks)
+      ) {
         trees.push({
           x: cornerX,
           z: cornerZ,
@@ -225,7 +270,7 @@ export function generateCityLayout(): GeneratedCityLayout {
 
   for (let i = 0; i < CITIZEN_COUNT; i++) {
     const u = (i + 0.5) / CITIZEN_COUNT;
-    const distKm = 3.2 + Math.sqrt(u) * 35.3;
+    const distKm = 3.6 + Math.sqrt(u) * 34.8;
     const worldR = distKm * WORLD_UNITS_PER_KM;
     let angle = i * goldenAngle + (rng() - 0.5) * 0.45;
 
@@ -233,14 +278,16 @@ export function generateCityLayout(): GeneratedCityLayout {
     let cz = Math.sin(angle) * worldR;
 
     let attempts = 0;
-    while (attempts < 16) {
+    while (attempts < 18) {
       const collidesBuilding = buildings.some(
         (b) =>
           Math.abs(cx - b.x) < b.width * 0.5 + 0.42 &&
           Math.abs(cz - b.z) < b.depth * 0.5 + 0.42
       );
+      const collidesLm = collidesWithLandmarks(cx, cz, 0.45, 0.45, profile.landmarks);
       if (
         !collidesBuilding &&
+        !collidesLm &&
         !isInCentralStorePlaza(cx, cz) &&
         Math.abs(cx) < CITY_HALF_EXTENT - 0.75 &&
         Math.abs(cz) < CITY_HALF_EXTENT - 0.75
@@ -317,7 +364,7 @@ export function generateCityLayout(): GeneratedCityLayout {
     };
   });
 
-  return { buildings, trees, citizens };
+  return { scope, buildings, trees, citizens };
 }
 
 /**
@@ -344,7 +391,7 @@ export function computeCitizenLivePos(
   const dAngle = Math.cos(phase) * c.angularSpan * omega;
 
   const radius = Math.max(
-    2.65,
+    2.9,
     Math.min(CITY_HALF_EXTENT - 1.1, c.homeRadius + Math.sin(radialPhase) * c.radialSway)
   );
   const dRadius = Math.cos(radialPhase) * c.radialSway * omega * 0.85;

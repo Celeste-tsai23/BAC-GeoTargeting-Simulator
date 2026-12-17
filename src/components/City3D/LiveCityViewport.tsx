@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Box, Layers, Map as MapIcon, Pause, Play, RotateCcw } from 'lucide-react';
 import { getStoreById } from '../../data';
 import type { ScopeId } from '../../data/types';
@@ -10,6 +10,7 @@ import {
 import { CityFallback2D } from './CityFallback2D';
 import { CityScene3D } from './CityScene3D';
 import { SceneInspectorCard } from './SceneInspectorCard';
+import type { LandmarkFootprint } from './stateProfiles';
 import { StoreMapView } from './StoreMapView';
 
 export type CenterViewMode = 'city3d' | 'usmap';
@@ -37,7 +38,11 @@ export function LiveCityViewport({
   onChangeViewMode,
   onSelectScope,
 }: LiveCityViewportProps) {
-  const layout = useMemo(() => generateCityLayout(), []);
+  const selectedStore = getStoreById(scope);
+  const scopeSubtitle = selectedStore
+    ? `${selectedStore.state} · ${selectedStore.county}`
+    : '7 店合計策略｜商圈模擬示意';
+  const layout = useMemo(() => generateCityLayout(scope), [scope]);
 
   const citizensRuntime = useMemo(
     () =>
@@ -57,15 +62,19 @@ export function LiveCityViewport({
     distKm?: number;
   } | null>(null);
   const [storeSelected, setStoreSelected] = useState(false);
+  const [selectedLandmark, setSelectedLandmark] = useState<LandmarkFootprint | null>(null);
   const [cameraResetSignal, setCameraResetSignal] = useState(0);
   const [isCrowdMoving, setIsCrowdMoving] = useState(true);
   const [use2DFallback, setUse2DFallback] = useState(false);
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
 
-  const selectedStore = getStoreById(scope);
-  const scopeSubtitle = selectedStore
-    ? `${selectedStore.state} · ${selectedStore.county}｜單店商圈模擬`
-    : '7 店合計策略｜商圈模擬示意';
+  // Clear stale selection whenever the user switches store scope
+  useEffect(() => {
+    setSelectedCitizenIndex(null);
+    setLiveInspectOverride(null);
+    setStoreSelected(false);
+    setSelectedLandmark(null);
+  }, [scope]);
 
   const selectedCitizen = useMemo(() => {
     if (selectedCitizenIndex === null) return null;
@@ -85,6 +94,7 @@ export function LiveCityViewport({
 
   const handleSelectCitizen = (idx: number, liveStatus?: CitizenStatus, liveDistKm?: number) => {
     setStoreSelected(false);
+    setSelectedLandmark(null);
     setSelectedCitizenIndex(idx);
     setLiveInspectOverride(
       liveStatus !== undefined || liveDistKm !== undefined
@@ -96,13 +106,22 @@ export function LiveCityViewport({
   const handleSelectStore = () => {
     setSelectedCitizenIndex(null);
     setLiveInspectOverride(null);
+    setSelectedLandmark(null);
     setStoreSelected(true);
+  };
+
+  const handleSelectLandmark = (landmark: LandmarkFootprint) => {
+    setSelectedCitizenIndex(null);
+    setLiveInspectOverride(null);
+    setStoreSelected(false);
+    setSelectedLandmark(landmark);
   };
 
   const handleClearSelection = () => {
     setSelectedCitizenIndex(null);
     setLiveInspectOverride(null);
     setStoreSelected(false);
+    setSelectedLandmark(null);
   };
 
   const handleWebGLFallback = (reason: string) => {
@@ -115,6 +134,7 @@ export function LiveCityViewport({
     setSelectedCitizenIndex(null);
     setLiveInspectOverride(null);
     setStoreSelected(false);
+    setSelectedLandmark(null);
     onChangeViewMode('city3d');
   };
 
@@ -207,11 +227,12 @@ export function LiveCityViewport({
         </div>
       </div>
 
-      {/* Interactive Inspector Card */}
+      {/* Interactive Inspector Card (Store, Real-World Landmark, or Walking Citizen) */}
       {viewMode === 'city3d' && (
         <SceneInspectorCard
           selectedCitizen={selectedCitizen}
           storeSelected={storeSelected}
+          selectedLandmark={selectedLandmark}
           scope={scope}
           radiusKm={radiusKm}
           monthlyFrequency={monthlyFrequency}
@@ -235,6 +256,7 @@ export function LiveCityViewport({
               fallbackReason={fallbackReason}
               onSelectCitizen={handleSelectCitizen}
               onSelectStore={handleSelectStore}
+              onSelectLandmark={handleSelectLandmark}
               onClearSelection={handleClearSelection}
             />
           ) : (
@@ -248,9 +270,11 @@ export function LiveCityViewport({
               isCrowdMoving={isCrowdMoving}
               selectedCitizenIndex={selectedCitizenIndex}
               storeSelected={storeSelected}
+              selectedLandmarkId={selectedLandmark?.id ?? null}
               cameraResetSignal={cameraResetSignal}
               onSelectCitizen={handleSelectCitizen}
               onSelectStore={handleSelectStore}
+              onSelectLandmark={handleSelectLandmark}
               onClearSelection={handleClearSelection}
               onWebGLFallback={handleWebGLFallback}
             />
@@ -278,6 +302,9 @@ export function LiveCityViewport({
             <span className="text-xs font-medium tracking-wide">
               {scope === 'all' ? '商圈範圍' : `${scope} 商圈`}
             </span>
+            <span className="text-[11px] text-[#CBE0D3] border-l border-[#376354] pl-2">
+              點選門市、地標或人物檢視詳情
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-[#264236] bg-[#FCFCF8]/95 border border-[#CAD4C3] px-3 py-1 rounded-md">
@@ -295,7 +322,12 @@ export function LiveCityViewport({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
-                <polygon points="6,1 10.5,3.5 10.5,8.5 6,11 1.5,8.5 1.5,3.5" fill="#FFD600" stroke="#B47B00" strokeWidth="1.2" />
+                <polygon
+                  points="6,1 10.5,3.5 10.5,8.5 6,11 1.5,8.5 1.5,3.5"
+                  fill="#FFD600"
+                  stroke="#B47B00"
+                  strokeWidth="1.2"
+                />
               </svg>
               <span>圈外 TA（超出半徑・黃）</span>
             </span>

@@ -14,6 +14,13 @@ import {
   type CitizenStatus,
   type GeneratedCityLayout,
 } from './cityGenerator';
+import { buildStateLandmarks, type AnimatedLandmarkRefs } from './stateLandmarks';
+import {
+  getStateCityProfile,
+  type LandmarkFootprint,
+  type TreeFoliageStyle,
+} from './stateProfiles';
+import { buildStoreModel } from './storeModels';
 
 export interface CityScene3DProps {
   layout: GeneratedCityLayout;
@@ -25,14 +32,14 @@ export interface CityScene3DProps {
   isCrowdMoving: boolean;
   selectedCitizenIndex: number | null;
   storeSelected: boolean;
+  selectedLandmarkId: string | null;
   cameraResetSignal: number;
   onSelectCitizen: (index: number, liveStatus?: CitizenStatus, liveDistKm?: number) => void;
   onSelectStore: () => void;
+  onSelectLandmark: (landmark: LandmarkFootprint) => void;
   onClearSelection: () => void;
   onWebGLFallback: (reason: string) => void;
 }
-
-const COLOR_BG = 0xdfe6d7;
 
 // High-visibility Vivid Red & Vivid Yellow audience palette
 const COLOR_COVERED_SHIRT = new THREE.Color('#E53935');     // Vivid Red (In-radius TA, covered)
@@ -47,26 +54,6 @@ const COLOR_GENERAL_PANTS = new THREE.Color('#545E57');
 
 const COLOR_SKIN_TA = new THREE.Color('#FCEEE2');
 const COLOR_SKIN_GENERAL = new THREE.Color('#E3E0D8');
-
-const BUILDING_PALETTE = [
-  new THREE.Color('#BDC7B6'),
-  new THREE.Color('#C8CFC2'),
-  new THREE.Color('#B0BCA9'),
-  new THREE.Color('#D1D7CA'),
-];
-
-const ROOF_CAP_PALETTE = [
-  new THREE.Color('#ABB6A4'),
-  new THREE.Color('#B8C1B2'),
-  new THREE.Color('#9EA997'),
-  new THREE.Color('#C1C8BA'),
-];
-
-const TREE_PALETTE = [
-  new THREE.Color('#7C975E'),
-  new THREE.Color('#6E8A52'),
-  new THREE.Color('#89A26B'),
-];
 
 function detectSoftwareWebGL(): { supported: boolean; isSoftwareGl: boolean } {
   try {
@@ -104,7 +91,6 @@ function createContactShadowTexture(): THREE.CanvasTexture {
 /**
  * Builds articulated miniature human figurine parts:
  * - singleLegGeo: pivoted at the hip (y = 0 at hip joint, extends downward to y = -0.37)
- *   so left & right legs swing smoothly in a natural grounded walking gait (ZERO hopping!)
  * - upperBodyGeo: tailored torso + rounded shoulders + two arms
  * - headGeo: neck + naturally proportioned head
  */
@@ -152,139 +138,84 @@ function buildArticulatedHumanGeometries(): {
   return { singleLegGeo: leg, upperBodyGeo, headGeo };
 }
 
-function buildFlagshipStoreGroup(shadowTex: THREE.CanvasTexture): {
-  group: THREE.Group;
-  hitProxy: THREE.Mesh;
+/**
+ * Builds regional tree geometry matching each state's natural flora:
+ * - palm (Las Vegas): tall slender trunk + radial palm crown
+ * - conifer (Portland): tiered Douglas fir evergreen cones
+ * - desert (Albuquerque): compact desert agave / saguaro-style shrub clusters
+ * - magnolia / deciduous (Greenville, CT, IA, KS, All): sculpted oak / magnolia canopy
+ */
+function buildRegionalTreeGeometries(style: TreeFoliageStyle): {
+  trunkGeo: THREE.BufferGeometry;
+  canopyGeo: THREE.BufferGeometry;
+  trunkYOffset: number;
+  canopyYOffset: number;
 } {
-  const group = new THREE.Group();
-  group.name = 'bac-flagship-store';
+  if (style === 'palm') {
+    const trunkGeo = new THREE.CylinderGeometry(0.045, 0.085, 1.05, 6);
+    const frondParts: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const frond = new THREE.ConeGeometry(0.16, 0.58, 4);
+      frond.rotateZ(Math.PI * 0.36);
+      frond.rotateY(a);
+      frond.translate(Math.cos(a) * 0.24, 0.02, Math.sin(a) * 0.24);
+      frondParts.push(frond);
+    }
+    const canopyGeo = mergeGeometries(frondParts)!;
+    frondParts.forEach((g) => g.dispose());
+    return { trunkGeo, canopyGeo, trunkYOffset: 0.52, canopyYOffset: 1.04 };
+  }
 
-  const shadowGeo = new THREE.PlaneGeometry(5.6, 5.6);
-  const shadowMat = new THREE.MeshBasicMaterial({
-    map: shadowTex,
-    transparent: true,
-    depthWrite: false,
-    opacity: 0.72,
+  if (style === 'conifer') {
+    const trunkGeo = new THREE.CylinderGeometry(0.05, 0.085, 0.36, 6);
+    const c1 = new THREE.ConeGeometry(0.36, 0.62, 6);
+    c1.translate(0, 0.0, 0);
+    const c2 = new THREE.ConeGeometry(0.28, 0.55, 6);
+    c2.translate(0, 0.34, 0);
+    const c3 = new THREE.ConeGeometry(0.18, 0.44, 6);
+    c3.translate(0, 0.64, 0);
+    const canopyGeo = mergeGeometries([c1, c2, c3])!;
+    c1.dispose();
+    c2.dispose();
+    c3.dispose();
+    return { trunkGeo, canopyGeo, trunkYOffset: 0.18, canopyYOffset: 0.56 };
+  }
+
+  if (style === 'desert') {
+    const trunkGeo = new THREE.CylinderGeometry(0.04, 0.055, 0.14, 5);
+    const s1 = new THREE.DodecahedronGeometry(0.22, 0);
+    s1.scale(1.2, 0.72, 1.2);
+    const s2 = new THREE.DodecahedronGeometry(0.16, 0);
+    s2.translate(0.16, -0.02, 0.12);
+    const canopyGeo = mergeGeometries([s1, s2])!;
+    s1.dispose();
+    s2.dispose();
+    return { trunkGeo, canopyGeo, trunkYOffset: 0.07, canopyYOffset: 0.22 };
+  }
+
+  // deciduous & magnolia
+  const trunkGeo = new THREE.CylinderGeometry(0.06, 0.09, 0.42, 6);
+  const canopyGeo = new THREE.DodecahedronGeometry(0.36, 0);
+  return { trunkGeo, canopyGeo, trunkYOffset: 0.21, canopyYOffset: 0.6 };
+}
+
+function disposeObjectTree(root: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  root.traverse((obj) => {
+    if ((obj as THREE.Mesh).isMesh) {
+      const m = obj as THREE.Mesh;
+      if (m.geometry) geometries.add(m.geometry);
+      if (Array.isArray(m.material)) {
+        m.material.forEach((mat) => materials.add(mat));
+      } else if (m.material) {
+        materials.add(m.material);
+      }
+    }
   });
-  const shadowPlane = new THREE.Mesh(shadowGeo, shadowMat);
-  shadowPlane.rotation.x = -Math.PI / 2;
-  shadowPlane.position.y = 0.025;
-  group.add(shadowPlane);
-
-  const plinthMat = new THREE.MeshStandardMaterial({
-    color: '#E5EAE0',
-    roughness: 0.9,
-    metalness: 0.02,
-  });
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.22, 4.2), plinthMat);
-  plinth.position.y = 0.11;
-  plinth.receiveShadow = true;
-  group.add(plinth);
-
-  const wallMat = new THREE.MeshStandardMaterial({
-    color: '#193D31',
-    roughness: 0.78,
-    metalness: 0.06,
-  });
-  const mainBody = new THREE.Mesh(new THREE.BoxGeometry(3.35, 2.05, 3.15), wallMat);
-  mainBody.position.y = 0.22 + 1.025;
-  mainBody.castShadow = true;
-  mainBody.receiveShadow = true;
-  group.add(mainBody);
-
-  const roofTrimMat = new THREE.MeshStandardMaterial({
-    color: '#244B3D',
-    roughness: 0.72,
-    metalness: 0.08,
-  });
-  const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.2, 3.35), roofTrimMat);
-  roofTrim.position.y = 2.34;
-  roofTrim.castShadow = true;
-  roofTrim.receiveShadow = true;
-  group.add(roofTrim);
-
-  const roofDeckMat = new THREE.MeshStandardMaterial({
-    color: '#739057',
-    roughness: 0.82,
-    metalness: 0.03,
-  });
-  const roofDeck = new THREE.Mesh(new THREE.BoxGeometry(3.12, 0.16, 2.92), roofDeckMat);
-  roofDeck.position.y = 2.52;
-  roofDeck.castShadow = true;
-  roofDeck.receiveShadow = true;
-  group.add(roofDeck);
-
-  const skylightFrame = new THREE.Mesh(
-    new THREE.BoxGeometry(1.42, 0.14, 1.02),
-    roofTrimMat
-  );
-  skylightFrame.position.set(-0.25, 2.66, -0.2);
-  group.add(skylightFrame);
-
-  const skylightGlassMat = new THREE.MeshStandardMaterial({
-    color: '#DCE8DF',
-    roughness: 0.22,
-    metalness: 0.18,
-  });
-  const skylightGlass = new THREE.Mesh(
-    new THREE.BoxGeometry(1.26, 0.06, 0.86),
-    skylightGlassMat
-  );
-  skylightGlass.position.set(-0.25, 2.74, -0.2);
-  group.add(skylightGlass);
-
-  const hvacMat = new THREE.MeshStandardMaterial({
-    color: '#B5C0B0',
-    roughness: 0.62,
-    metalness: 0.25,
-  });
-  const hvac = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.26, 0.52), hvacMat);
-  hvac.position.set(0.95, 2.72, -0.65);
-  hvac.castShadow = true;
-  group.add(hvac);
-
-  const doorGlowMat = new THREE.MeshStandardMaterial({
-    color: '#FCFCF8',
-    emissive: '#F5EFE0',
-    emissiveIntensity: 0.28,
-    roughness: 0.35,
-    metalness: 0.05,
-  });
-  const frontDoor = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 0.12), doorGlowMat);
-  frontDoor.position.set(0, 0.22 + 0.575, 1.56);
-  group.add(frontDoor);
-
-  const sideWindow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.92, 1.2), doorGlowMat);
-  sideWindow.position.set(1.66, 0.22 + 0.62, 0.15);
-  group.add(sideWindow);
-
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.1, 0.52), roofTrimMat);
-  canopy.position.set(0, 1.5, 1.78);
-  canopy.castShadow = true;
-  group.add(canopy);
-
-  const goldTrimMat = new THREE.MeshStandardMaterial({
-    color: '#D3A044',
-    roughness: 0.38,
-    metalness: 0.52,
-  });
-  const signStrip = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.1, 0.08), goldTrimMat);
-  signStrip.position.set(0, 1.98, 1.6);
-  group.add(signStrip);
-
-  const sideStrip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 1.48), goldTrimMat);
-  sideStrip.position.set(1.7, 1.98, 0.15);
-  group.add(sideStrip);
-
-  const hitProxy = new THREE.Mesh(
-    new THREE.BoxGeometry(4.2, 3.0, 4.2),
-    new THREE.MeshBasicMaterial({ visible: false })
-  );
-  hitProxy.position.y = 1.5;
-  hitProxy.userData = { kind: 'store' };
-  group.add(hitProxy);
-
-  return { group, hitProxy };
+  geometries.forEach((g) => g.dispose());
+  materials.forEach((mat) => mat.dispose());
 }
 
 export function CityScene3D({
@@ -297,9 +228,11 @@ export function CityScene3D({
   isCrowdMoving,
   selectedCitizenIndex,
   storeSelected,
+  selectedLandmarkId,
   cameraResetSignal,
   onSelectCitizen,
   onSelectStore,
+  onSelectLandmark,
   onClearSelection,
   onWebGLFallback,
 }: CityScene3DProps) {
@@ -314,6 +247,8 @@ export function CityScene3D({
     citizensRuntime,
     selectedCitizenIndex,
     storeSelected,
+    selectedLandmarkId,
+    layout,
   });
   stateRef.current = {
     radiusKm,
@@ -324,27 +259,44 @@ export function CityScene3D({
     citizensRuntime,
     selectedCitizenIndex,
     storeSelected,
+    selectedLandmarkId,
+    layout,
   };
 
   const callbacksRef = useRef({
     onSelectCitizen,
     onSelectStore,
+    onSelectLandmark,
     onClearSelection,
     onWebGLFallback,
   });
   callbacksRef.current = {
     onSelectCitizen,
     onSelectStore,
+    onSelectLandmark,
     onClearSelection,
     onWebGLFallback,
   };
 
   const resetCameraFlagRef = useRef(false);
   const forceSyncRef = useRef<(() => void) | null>(null);
+  const rebuildWorldRef = useRef<((nextLayout: GeneratedCityLayout) => void) | null>(null);
+
+  useEffect(() => {
+    rebuildWorldRef.current?.(layout);
+  }, [layout]);
 
   useEffect(() => {
     forceSyncRef.current?.();
-  }, [citizensRuntime, radiusKm, coverageRatio, spend, selectedCitizenIndex, storeSelected]);
+  }, [
+    citizensRuntime,
+    radiusKm,
+    coverageRatio,
+    spend,
+    selectedCitizenIndex,
+    storeSelected,
+    selectedLandmarkId,
+  ]);
 
   useEffect(() => {
     if (cameraResetSignal > 0) {
@@ -367,23 +319,25 @@ export function CityScene3D({
     const height = Math.max(container.clientHeight, 260);
     const aspect = width / height;
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(COLOR_BG);
-    scene.fog = new THREE.Fog(COLOR_BG, 52, 108);
+    const initialProfile = getStateCityProfile(stateRef.current.layout.scope);
 
-    const FRUSTUM_SIZE = 25.5;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(initialProfile.theme.bgHex);
+    scene.fog = new THREE.Fog(initialProfile.theme.bgHex, 54, 112);
+
+    const FRUSTUM_SIZE = 26.5;
     const camera = new THREE.OrthographicCamera(
       (-FRUSTUM_SIZE * aspect) / 2,
       (FRUSTUM_SIZE * aspect) / 2,
       FRUSTUM_SIZE / 2,
       -FRUSTUM_SIZE / 2,
-      0.1,
-      200
+      1,
+      160
     );
-    const DEFAULT_CAM_POS = new THREE.Vector3(26, 23.5, 26);
-    const DEFAULT_TARGET = new THREE.Vector3(0, 0.25, 0);
+    const DEFAULT_CAM_POS = new THREE.Vector3(26.5, 24.0, 26.5);
+    const DEFAULT_TARGET = new THREE.Vector3(0, 0.3, 0);
     camera.position.copy(DEFAULT_CAM_POS);
-    camera.zoom = 1.12;
+    camera.zoom = 1.08;
     camera.lookAt(DEFAULT_TARGET);
     camera.updateProjectionMatrix();
 
@@ -403,7 +357,7 @@ export function CityScene3D({
     renderer.setSize(width, height, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
+    renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -427,26 +381,26 @@ export function CityScene3D({
     scene.environment = envRT.texture;
     pmremGenerator.dispose();
 
-    const hemiLight = new THREE.HemisphereLight('#F7FAF4', '#B9C7B0', 0.92);
+    const hemiLight = new THREE.HemisphereLight('#F7FAF4', '#B9C7B0', 0.94);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight('#FFF6E6', 1.45);
+    const keyLight = new THREE.DirectionalLight('#FFF6E6', 1.48);
     keyLight.position.set(22, 34, 16);
     if (!isSoftwareGl) {
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1536, 1536);
-      keyLight.shadow.camera.left = -22;
-      keyLight.shadow.camera.right = 22;
-      keyLight.shadow.camera.top = 22;
-      keyLight.shadow.camera.bottom = -22;
+      keyLight.shadow.camera.left = -23;
+      keyLight.shadow.camera.right = 23;
+      keyLight.shadow.camera.top = 23;
+      keyLight.shadow.camera.bottom = -23;
       keyLight.shadow.camera.near = 4;
-      keyLight.shadow.camera.far = 90;
+      keyLight.shadow.camera.far = 92;
       keyLight.shadow.bias = -0.0005;
       keyLight.shadow.normalBias = 0.025;
     }
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#D9E8DE', 0.45);
+    const rimLight = new THREE.DirectionalLight('#D9E8DE', 0.48);
     rimLight.position.set(-24, 18, -20);
     scene.add(rimLight);
 
@@ -457,10 +411,10 @@ export function CityScene3D({
     controls.enableRotate = true;
     controls.enableZoom = true;
     controls.enablePan = true;
-    controls.minZoom = 0.62;
-    controls.maxZoom = 2.6;
+    controls.minZoom = 0.58;
+    controls.maxZoom = 2.65;
     controls.minPolarAngle = 0.25;
-    controls.maxPolarAngle = Math.PI / 2.3;
+    controls.maxPolarAngle = Math.PI / 2.28;
     controls.panSpeed = 0.7;
     controls.rotateSpeed = 0.75;
     controls.update();
@@ -473,10 +427,10 @@ export function CityScene3D({
       domEl.style.cursor = 'grab';
     });
 
-    // === 1. Horizon Ground & Architectural City Plinth ===
-    const horizonGeo = new THREE.PlaneGeometry(180, 180);
+    // === Persistent Horizon Ground ===
+    const horizonGeo = new THREE.PlaneGeometry(190, 190);
     const horizonMat = new THREE.MeshStandardMaterial({
-      color: '#DFE6D7',
+      color: initialProfile.theme.bgHex,
       roughness: 1.0,
       metalness: 0,
     });
@@ -485,159 +439,17 @@ export function CityScene3D({
     horizonGround.position.y = -0.82;
     scene.add(horizonGround);
 
-    const boardSize = CITY_HALF_EXTENT * 2 + 1.2;
-    const plinthGeo = new THREE.BoxGeometry(boardSize, 0.82, boardSize);
-    const plinthMat = new THREE.MeshStandardMaterial({
-      color: '#CDD7C5',
-      roughness: 0.92,
-      metalness: 0.02,
-    });
-    const cityPlinth = new THREE.Mesh(plinthGeo, plinthMat);
-    cityPlinth.position.y = -0.41;
-    cityPlinth.receiveShadow = true;
-    scene.add(cityPlinth);
-
-    const topDeckGeo = new THREE.PlaneGeometry(boardSize - 0.16, boardSize - 0.16);
-    const topDeckMat = new THREE.MeshStandardMaterial({
-      color: '#E5ECE0',
-      roughness: 0.94,
-      metalness: 0.01,
-    });
-    const topDeck = new THREE.Mesh(topDeckGeo, topDeckMat);
-    topDeck.rotation.x = -Math.PI / 2;
-    topDeck.position.y = 0.005;
-    topDeck.receiveShadow = true;
-    scene.add(topDeck);
-
-    // === 2. Road Network ===
-    const roadMat = new THREE.MeshStandardMaterial({
-      color: '#F4F5EF',
-      roughness: 0.92,
-      metalness: 0.01,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    });
-    const roadSpan = boardSize - 0.5;
-    const roadGroup = new THREE.Group();
-    for (const coord of ROAD_LINES) {
-      const w = coord === 0 ? 1.95 : 1.38;
-      const roadX = new THREE.Mesh(new THREE.PlaneGeometry(roadSpan, w), roadMat);
-      roadX.rotation.x = -Math.PI / 2;
-      roadX.position.set(0, 0.018, coord);
-      roadX.receiveShadow = true;
-      roadGroup.add(roadX);
-
-      const roadZ = new THREE.Mesh(new THREE.PlaneGeometry(w, roadSpan), roadMat);
-      roadZ.rotation.x = -Math.PI / 2;
-      roadZ.position.set(coord, 0.019, 0);
-      roadZ.receiveShadow = true;
-      roadGroup.add(roadZ);
-    }
-    scene.add(roadGroup);
-
-    // === 3. Central BAC Flagship Store ===
     const shadowTex = createContactShadowTexture();
-    const { group: storeGroup, hitProxy: storeHitProxy } = buildFlagshipStoreGroup(shadowTex);
-    scene.add(storeGroup);
 
-    // === 4. Surrounding Architectural Buildings ===
+    // === Dynamic World Container (Swapped cleanly on store/state change!) ===
+    let worldGroup: THREE.Group | null = null;
+    let pickables: THREE.Object3D[] = [];
+    let storeSelectionScale = 5.4;
+    let animatedLandmarks: AnimatedLandmarkRefs = {};
+
     const dummy = new THREE.Object3D();
-    const bCount = layout.buildings.length;
-    const bGeo = new THREE.BoxGeometry(1, 1, 1);
-    const bMat = new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      roughness: 0.88,
-      metalness: 0.03,
-    });
-    const buildingMesh = new THREE.InstancedMesh(bGeo, bMat, Math.max(1, bCount));
-    buildingMesh.castShadow = !isSoftwareGl;
-    buildingMesh.receiveShadow = true;
 
-    const capBuildings = layout.buildings.filter((b) => b.hasRoofCap);
-    const capMesh = new THREE.InstancedMesh(
-      bGeo,
-      new THREE.MeshStandardMaterial({
-        color: '#ffffff',
-        roughness: 0.78,
-        metalness: 0.05,
-      }),
-      Math.max(1, capBuildings.length)
-    );
-    capMesh.castShadow = !isSoftwareGl;
-    capMesh.receiveShadow = true;
-
-    layout.buildings.forEach((b, i) => {
-      dummy.position.set(b.x, b.height * 0.5, b.z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(b.width, b.height, b.depth);
-      dummy.updateMatrix();
-      buildingMesh.setMatrixAt(i, dummy.matrix);
-      buildingMesh.setColorAt(i, BUILDING_PALETTE[b.toneIndex % BUILDING_PALETTE.length]);
-    });
-    buildingMesh.instanceMatrix.needsUpdate = true;
-    if (buildingMesh.instanceColor) buildingMesh.instanceColor.needsUpdate = true;
-    buildingMesh.computeBoundingSphere();
-    scene.add(buildingMesh);
-
-    capBuildings.forEach((b, i) => {
-      dummy.position.set(b.x, b.height + b.roofCapHeight * 0.5, b.z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(b.width * 0.76, b.roofCapHeight, b.depth * 0.76);
-      dummy.updateMatrix();
-      capMesh.setMatrixAt(i, dummy.matrix);
-      capMesh.setColorAt(i, ROOF_CAP_PALETTE[b.toneIndex % ROOF_CAP_PALETTE.length]);
-    });
-    capMesh.instanceMatrix.needsUpdate = true;
-    if (capMesh.instanceColor) capMesh.instanceColor.needsUpdate = true;
-    capMesh.computeBoundingSphere();
-    scene.add(capMesh);
-
-    // === 5. Urban Trees ===
-    const tCount = layout.trees.length;
-    const trunkGeo = new THREE.CylinderGeometry(0.06, 0.09, 0.42, 6);
-    const trunkMat = new THREE.MeshStandardMaterial({
-      color: '#7E6E5B',
-      roughness: 0.92,
-      metalness: 0,
-    });
-    const trunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, Math.max(1, tCount));
-
-    const canopyGeo = new THREE.DodecahedronGeometry(0.36, 0);
-    const canopyMat = new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      roughness: 0.86,
-      metalness: 0.02,
-    });
-    const canopyMesh = new THREE.InstancedMesh(canopyGeo, canopyMat, Math.max(1, tCount));
-    canopyMesh.castShadow = !isSoftwareGl;
-    canopyMesh.receiveShadow = true;
-
-    layout.trees.forEach((t, i) => {
-      dummy.position.set(t.x, 0.21 * t.scale, t.z);
-      dummy.rotation.set(0, t.toneShift * Math.PI, 0);
-      dummy.scale.set(t.scale, t.scale, t.scale);
-      dummy.updateMatrix();
-      trunkMesh.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(t.x, 0.6 * t.scale, t.z);
-      dummy.rotation.set(0, t.toneShift * Math.PI * 2, 0);
-      dummy.scale.set(t.scale * 1.05, t.scale * 1.2, t.scale * 1.05);
-      dummy.updateMatrix();
-      canopyMesh.setMatrixAt(i, dummy.matrix);
-      canopyMesh.setColorAt(
-        i,
-        TREE_PALETTE[Math.floor(t.toneShift * TREE_PALETTE.length) % TREE_PALETTE.length]
-      );
-    });
-    trunkMesh.instanceMatrix.needsUpdate = true;
-    canopyMesh.instanceMatrix.needsUpdate = true;
-    if (canopyMesh.instanceColor) canopyMesh.instanceColor.needsUpdate = true;
-    trunkMesh.computeBoundingSphere();
-    canopyMesh.computeBoundingSphere();
-    scene.add(trunkMesh, canopyMesh);
-
-    // === 6. Catchment Radius Zone ===
+    // === Persistent Catchment Radius Zone ===
     const radiusGroup = new THREE.Group();
     radiusGroup.position.y = 0.044;
 
@@ -645,7 +457,7 @@ export function CityScene3D({
     const fillDiscMat = new THREE.MeshBasicMaterial({
       color: '#E53935',
       transparent: true,
-      opacity: 0.08,
+      opacity: 0.075,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,
@@ -678,7 +490,7 @@ export function CityScene3D({
     radiusGroup.scale.set(currentWorldRadius, 1, currentWorldRadius);
     scene.add(radiusGroup);
 
-    // === 7. Ad Signal Pulse Rings ===
+    // === Persistent Ad Signal Pulse Rings ===
     const pulseRingGeo = new THREE.RingGeometry(0.955, 1.0, 64);
     const pulseRingMat1 = new THREE.MeshBasicMaterial({
       color: '#E53935',
@@ -702,7 +514,7 @@ export function CityScene3D({
     pulseRing2.position.y = 0.054;
     scene.add(pulseRing1, pulseRing2);
 
-    // === 8. Articulated Grounded Walking Human Figurines (Left Leg, Right Leg, Upper Body, Head) ===
+    // === Persistent Articulated Walking Human Figurines ===
     const { singleLegGeo, upperBodyGeo, headGeo } = buildArticulatedHumanGeometries();
 
     const legMat = new THREE.MeshStandardMaterial({
@@ -806,6 +618,197 @@ export function CityScene3D({
     selectionRing.visible = false;
     scene.add(selectionRing);
 
+    // === Dynamic State World Builder ===
+    const buildStateWorld = (targetLayout: GeneratedCityLayout) => {
+      if (worldGroup) {
+        scene.remove(worldGroup);
+        disposeObjectTree(worldGroup);
+        worldGroup = null;
+      }
+
+      const profile = getStateCityProfile(targetLayout.scope);
+      const theme = profile.theme;
+
+      scene.background = new THREE.Color(theme.bgHex);
+      if (scene.fog instanceof THREE.Fog) {
+        scene.fog.color.set(theme.bgHex);
+      }
+      horizonMat.color.set(theme.bgHex);
+
+      const nextWorld = new THREE.Group();
+      nextWorld.name = `city-world-${targetLayout.scope}`;
+
+      // 1. Plinth & Top Deck
+      const boardSize = CITY_HALF_EXTENT * 2 + 1.2;
+      const cityPlinth = new THREE.Mesh(
+        new THREE.BoxGeometry(boardSize, 0.82, boardSize),
+        new THREE.MeshStandardMaterial({
+          color: theme.plinthHex,
+          roughness: 0.92,
+          metalness: 0.02,
+        })
+      );
+      cityPlinth.position.y = -0.41;
+      cityPlinth.receiveShadow = true;
+      nextWorld.add(cityPlinth);
+
+      const topDeck = new THREE.Mesh(
+        new THREE.PlaneGeometry(boardSize - 0.16, boardSize - 0.16),
+        new THREE.MeshStandardMaterial({
+          color: theme.deckHex,
+          roughness: 0.94,
+          metalness: 0.01,
+        })
+      );
+      topDeck.rotation.x = -Math.PI / 2;
+      topDeck.position.y = 0.005;
+      topDeck.receiveShadow = true;
+      nextWorld.add(topDeck);
+
+      // 2. Road Network
+      const roadMat = new THREE.MeshStandardMaterial({
+        color: theme.roadHex,
+        roughness: 0.92,
+        metalness: 0.01,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+      const roadSpan = boardSize - 0.5;
+      for (const coord of ROAD_LINES) {
+        const w = coord === 0 ? 1.95 : 1.38;
+        const roadX = new THREE.Mesh(new THREE.PlaneGeometry(roadSpan, w), roadMat);
+        roadX.rotation.x = -Math.PI / 2;
+        roadX.position.set(0, 0.018, coord);
+        roadX.receiveShadow = true;
+        nextWorld.add(roadX);
+
+        const roadZ = new THREE.Mesh(new THREE.PlaneGeometry(w, roadSpan), roadMat);
+        roadZ.rotation.x = -Math.PI / 2;
+        roadZ.position.set(coord, 0.019, 0);
+        roadZ.receiveShadow = true;
+        nextWorld.add(roadZ);
+      }
+
+      // 3. Area-Scaled, Regional Architectural BAC Store
+      const {
+        group: storeGroup,
+        hitProxy: storeHitProxy,
+        selectionRadiusScale,
+      } = buildStoreModel(profile.storeSpec, shadowTex);
+      storeSelectionScale = selectionRadiusScale;
+      nextWorld.add(storeGroup);
+
+      // 4. Faithful 1:1 Real-World Iconic State Landmarks
+      const builtLandmarks = buildStateLandmarks(targetLayout.scope, isSoftwareGl);
+      animatedLandmarks = builtLandmarks.animated;
+      nextWorld.add(builtLandmarks.group);
+
+      // 5. State-Themed Surrounding Architectural Buildings
+      const bCount = targetLayout.buildings.length;
+      const bGeo = new THREE.BoxGeometry(1, 1, 1);
+      const bMat = new THREE.MeshStandardMaterial({
+        color: '#ffffff',
+        roughness: 0.86,
+        metalness: 0.04,
+      });
+      const buildingMesh = new THREE.InstancedMesh(bGeo, bMat, Math.max(1, bCount));
+      buildingMesh.castShadow = !isSoftwareGl;
+      buildingMesh.receiveShadow = true;
+
+      const capBuildings = targetLayout.buildings.filter((b) => b.hasRoofCap);
+      const capMesh = new THREE.InstancedMesh(
+        bGeo,
+        new THREE.MeshStandardMaterial({
+          color: '#ffffff',
+          roughness: 0.78,
+          metalness: 0.05,
+        }),
+        Math.max(1, capBuildings.length)
+      );
+      capMesh.castShadow = !isSoftwareGl;
+      capMesh.receiveShadow = true;
+
+      const bColors = theme.buildingPalette.map((hex) => new THREE.Color(hex));
+      const capColors = theme.roofCapPalette.map((hex) => new THREE.Color(hex));
+
+      targetLayout.buildings.forEach((b, i) => {
+        dummy.position.set(b.x, b.height * 0.5, b.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(b.width, b.height, b.depth);
+        dummy.updateMatrix();
+        buildingMesh.setMatrixAt(i, dummy.matrix);
+        buildingMesh.setColorAt(i, bColors[b.toneIndex % bColors.length]);
+      });
+      buildingMesh.instanceMatrix.needsUpdate = true;
+      if (buildingMesh.instanceColor) buildingMesh.instanceColor.needsUpdate = true;
+      buildingMesh.computeBoundingSphere();
+      nextWorld.add(buildingMesh);
+
+      capBuildings.forEach((b, i) => {
+        dummy.position.set(b.x, b.height + b.roofCapHeight * 0.5, b.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(b.width * 0.76, b.roofCapHeight, b.depth * 0.76);
+        dummy.updateMatrix();
+        capMesh.setMatrixAt(i, dummy.matrix);
+        capMesh.setColorAt(i, capColors[b.toneIndex % capColors.length]);
+      });
+      capMesh.instanceMatrix.needsUpdate = true;
+      if (capMesh.instanceColor) capMesh.instanceColor.needsUpdate = true;
+      capMesh.computeBoundingSphere();
+      nextWorld.add(capMesh);
+
+      // 6. Regional Street Trees (Palms / Conifers / Desert / Magnolias / Oaks)
+      const tCount = targetLayout.trees.length;
+      const { trunkGeo, canopyGeo, trunkYOffset, canopyYOffset } = buildRegionalTreeGeometries(
+        theme.treeStyle
+      );
+      const trunkMat = new THREE.MeshStandardMaterial({
+        color: '#7E6E5B',
+        roughness: 0.92,
+        metalness: 0,
+      });
+      const trunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, Math.max(1, tCount));
+
+      const canopyMat = new THREE.MeshStandardMaterial({
+        color: '#ffffff',
+        roughness: 0.84,
+        metalness: 0.02,
+      });
+      const canopyMesh = new THREE.InstancedMesh(canopyGeo, canopyMat, Math.max(1, tCount));
+      canopyMesh.castShadow = !isSoftwareGl;
+      canopyMesh.receiveShadow = true;
+
+      const tColors = theme.treePalette.map((hex) => new THREE.Color(hex));
+
+      targetLayout.trees.forEach((t, i) => {
+        dummy.position.set(t.x, trunkYOffset * t.scale, t.z);
+        dummy.rotation.set(0, t.toneShift * Math.PI, 0);
+        dummy.scale.set(t.scale, t.scale, t.scale);
+        dummy.updateMatrix();
+        trunkMesh.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(t.x, canopyYOffset * t.scale, t.z);
+        dummy.rotation.set(0, t.toneShift * Math.PI * 2, 0);
+        dummy.scale.set(t.scale * 1.05, t.scale * 1.12, t.scale * 1.05);
+        dummy.updateMatrix();
+        canopyMesh.setMatrixAt(i, dummy.matrix);
+        canopyMesh.setColorAt(i, tColors[Math.floor(t.toneShift * tColors.length) % tColors.length]);
+      });
+      trunkMesh.instanceMatrix.needsUpdate = true;
+      canopyMesh.instanceMatrix.needsUpdate = true;
+      if (canopyMesh.instanceColor) canopyMesh.instanceColor.needsUpdate = true;
+      trunkMesh.computeBoundingSphere();
+      canopyMesh.computeBoundingSphere();
+      nextWorld.add(trunkMesh, canopyMesh);
+
+      worldGroup = nextWorld;
+      scene.add(worldGroup);
+
+      // Update raycast pickables: Store + Real-World State Landmarks + Walking Citizens
+      pickables = [storeHitProxy, ...builtLandmarks.hitProxies, citizenHitProxies];
+    };
+
     const liveStatuses: Array<CitizenStatus | null> = new Array(CITIZEN_COUNT).fill(null);
     const liveDistKms = new Float32Array(CITIZEN_COUNT);
     const livePos = { x: 0, z: 0, liveDistKm: 0, headingYaw: 0, stridePhase: 0, speedNorm: 0 };
@@ -846,6 +849,8 @@ export function CityScene3D({
         spend: curSpend,
         selectedCitizenIndex: selIdx,
         storeSelected: isStoreSel,
+        selectedLandmarkId: selLmId,
+        layout: curLayout,
       } = stateRef.current;
 
       let colorsDirty = false;
@@ -963,7 +968,7 @@ export function CityScene3D({
           citizenOutsideRings.setMatrixAt(i, dummy.matrix);
         }
 
-        if (isSelected && !isStoreSel) {
+        if (isSelected && !isStoreSel && !selLmId) {
           selectionRing.visible = true;
           selectionRing.position.set(lx, 0.072, lz);
           selectionRing.scale.set(1.28, 1.28, 1);
@@ -973,7 +978,17 @@ export function CityScene3D({
       if (isStoreSel) {
         selectionRing.visible = true;
         selectionRing.position.set(0, 0.072, 0);
-        selectionRing.scale.set(5.4, 5.4, 1);
+        selectionRing.scale.set(storeSelectionScale, storeSelectionScale, 1);
+      } else if (selLmId) {
+        const lm = getStateCityProfile(curLayout.scope).landmarks.find((l) => l.id === selLmId);
+        if (lm) {
+          selectionRing.visible = true;
+          selectionRing.position.set(lm.x, 0.078, lm.z);
+          const ringScale = Math.max(lm.rx, lm.rz) * 1.95;
+          selectionRing.scale.set(ringScale, ringScale, 1);
+        } else {
+          selectionRing.visible = false;
+        }
       } else if (selIdx === null) {
         selectionRing.visible = false;
       }
@@ -995,15 +1010,22 @@ export function CityScene3D({
       citizenHitProxies.instanceMatrix.needsUpdate = true;
     };
 
+    buildStateWorld(stateRef.current.layout);
+    updateCitizensFrame(0, true);
+
+    rebuildWorldRef.current = (nextLayout: GeneratedCityLayout) => {
+      buildStateWorld(nextLayout);
+      liveStatuses.fill(null);
+      updateCitizensFrame(crowdClockSec, true);
+    };
+
     forceSyncRef.current = () => {
       updateCitizensFrame(crowdClockSec, true);
     };
-    updateCitizensFrame(0, true);
 
-    // === 9. Raycasting ===
+    // === Raycasting (Store + Real-World State Landmarks + Walking Citizens) ===
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    const pickables: THREE.Object3D[] = [storeHitProxy, citizenHitProxies];
 
     let downX = 0;
     let downY = 0;
@@ -1028,6 +1050,8 @@ export function CityScene3D({
         const hit = hits[0];
         if (hit.object.userData.kind === 'store') {
           callbacksRef.current.onSelectStore();
+        } else if (hit.object.userData.kind === 'landmark' && hit.object.userData.landmark) {
+          callbacksRef.current.onSelectLandmark(hit.object.userData.landmark as LandmarkFootprint);
         } else if (hit.object.userData.kind === 'citizens' && typeof hit.instanceId === 'number') {
           const idx = hit.instanceId;
           callbacksRef.current.onSelectCitizen(
@@ -1060,7 +1084,7 @@ export function CityScene3D({
     domEl.addEventListener('pointerup', onPointerUp);
     domEl.addEventListener('pointermove', onPointerMove);
 
-    // === 10. Responsive ResizeObserver (rAF deferred, updateStyle=false) ===
+    // === Responsive ResizeObserver (rAF deferred, updateStyle=false) ===
     let lastObservedW = width;
     let lastObservedH = height;
     let resizeRafId = 0;
@@ -1093,11 +1117,12 @@ export function CityScene3D({
       renderer.compile(scene, camera);
     }
 
-    // === 11. Animation Loop ===
+    // === Animation Loop ===
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let disposed = false;
     let frameId = 0;
     let lastTime = performance.now();
+    let ambientSec = 0;
     let pulsePhase = 0;
 
     function afterDraw(cb: () => void) {
@@ -1135,6 +1160,34 @@ export function CityScene3D({
         isCrowdMoving: moving,
       } = stateRef.current;
 
+      if (!prefersReducedMotion) {
+        ambientSec += dt;
+
+        // State landmark ambient animations (Zero GC!)
+        if (animatedLandmarks.ferrisWheel) {
+          animatedLandmarks.ferrisWheel.rotation.z += dt * 0.24;
+        }
+        if (animatedLandmarks.fountainJets) {
+          const jets = animatedLandmarks.fountainJets;
+          for (let j = 0; j < jets.length; j++) {
+            const wave = 0.72 + 0.35 * Math.abs(Math.sin(ambientSec * 2.1 + j * 0.65));
+            jets[j].scale.y = wave;
+          }
+        }
+        if (animatedLandmarks.balloons) {
+          const balloons = animatedLandmarks.balloons;
+          for (let b = 0; b < balloons.length; b++) {
+            const item = balloons[b];
+            item.group.position.y = item.baseY + Math.sin(ambientSec * 0.9 + item.phase) * item.amp;
+            item.group.rotation.y = Math.sin(ambientSec * 0.35 + item.phase) * 0.3;
+          }
+        }
+        if (animatedLandmarks.lighthouseBeacon) {
+          const mat = animatedLandmarks.lighthouseBeacon.material as THREE.MeshStandardMaterial;
+          mat.emissiveIntensity = 0.55 + 0.65 * (0.5 + 0.5 * Math.sin(ambientSec * 3.0));
+        }
+      }
+
       if (moving && !prefersReducedMotion) {
         crowdClockSec += dt;
         updateCitizensFrame(crowdClockSec, false);
@@ -1171,17 +1224,17 @@ export function CityScene3D({
         controls.target.x = THREE.MathUtils.damp(controls.target.x, DEFAULT_TARGET.x, 7, dt);
         controls.target.y = THREE.MathUtils.damp(controls.target.y, DEFAULT_TARGET.y, 7, dt);
         controls.target.z = THREE.MathUtils.damp(controls.target.z, DEFAULT_TARGET.z, 7, dt);
-        camera.zoom = THREE.MathUtils.damp(camera.zoom, 1.12, 7, dt);
+        camera.zoom = THREE.MathUtils.damp(camera.zoom, 1.08, 7, dt);
         camera.updateProjectionMatrix();
 
         if (
           camera.position.distanceTo(DEFAULT_CAM_POS) < 0.08 &&
           controls.target.distanceTo(DEFAULT_TARGET) < 0.04 &&
-          Math.abs(camera.zoom - 1.12) < 0.01
+          Math.abs(camera.zoom - 1.08) < 0.01
         ) {
           camera.position.copy(DEFAULT_CAM_POS);
           controls.target.copy(DEFAULT_TARGET);
-          camera.zoom = 1.12;
+          camera.zoom = 1.08;
           camera.updateProjectionMatrix();
           resetCameraFlagRef.current = false;
         }
@@ -1213,25 +1266,15 @@ export function CityScene3D({
       envRT.dispose();
       shadowTex.dispose();
 
-      scene.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-          const m = obj as THREE.Mesh;
-          m.geometry?.dispose();
-          if (Array.isArray(m.material)) {
-            m.material.forEach((mat) => mat.dispose());
-          } else {
-            m.material?.dispose();
-          }
-        }
-      });
-
+      disposeObjectTree(scene);
       renderer.dispose();
       if (domEl.parentNode === container) {
         container.removeChild(domEl);
       }
       forceSyncRef.current = null;
+      rebuildWorldRef.current = null;
     };
-  }, [layout]);
+  }, []);
 
   return (
     <div

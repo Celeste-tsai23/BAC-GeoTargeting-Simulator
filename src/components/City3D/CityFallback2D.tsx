@@ -8,6 +8,7 @@ import {
   type CitizenStatus,
   type GeneratedCityLayout,
 } from './cityGenerator';
+import { getStateCityProfile, type LandmarkFootprint } from './stateProfiles';
 
 interface CityFallback2DProps {
   layout: GeneratedCityLayout;
@@ -21,12 +22,13 @@ interface CityFallback2DProps {
   fallbackReason?: string | null;
   onSelectCitizen: (index: number, liveStatus?: CitizenStatus, liveDistKm?: number) => void;
   onSelectStore: () => void;
+  onSelectLandmark?: (landmark: LandmarkFootprint) => void;
   onClearSelection: () => void;
 }
 
 /**
- * Interactive 2D Isometric SVG fallback with original clean architectural city
- * and live Red <-> Yellow switching as walking TA citizens cross the radius boundary.
+ * Interactive 2D Isometric SVG fallback reflecting each state's area-scaled store,
+ * state palette, real-world landmark markers, and live Red <-> Yellow walking citizens.
  */
 export function CityFallback2D({
   layout,
@@ -40,9 +42,11 @@ export function CityFallback2D({
   fallbackReason,
   onSelectCitizen,
   onSelectStore,
+  onSelectLandmark,
   onClearSelection,
 }: CityFallback2DProps) {
   const [simSec, setSimSec] = useState(0);
+  const profile = getStateCityProfile(layout.scope);
 
   useEffect(() => {
     if (!isCrowdMoving) return;
@@ -77,10 +81,12 @@ export function CityFallback2D({
   ];
   const boardPoints = corners.map((p) => `${p.sx},${p.sy}`).join(' ');
   const scratch = { x: 0, z: 0, liveDistKm: 0, headingYaw: 0, stridePhase: 0, speedNorm: 0 };
+  const storeScale = profile.storeSpec.footprintScale;
 
   return (
     <div
-      className="relative w-full h-full flex items-center justify-center bg-[#DFE6D7] select-none overflow-hidden"
+      className="relative w-full h-full flex items-center justify-center select-none overflow-hidden"
+      style={{ backgroundColor: profile.theme.bgHex }}
       onClick={onClearSelection}
     >
       {fallbackReason && (
@@ -95,7 +101,12 @@ export function CityFallback2D({
         role="img"
         aria-label="2D 等角微縮城市平面圖"
       >
-        <polygon points={boardPoints} fill="#E6ECE0" stroke="#C5D0BC" strokeWidth="2" />
+        <polygon
+          points={boardPoints}
+          fill={profile.theme.deckHex}
+          stroke={profile.theme.plinthHex}
+          strokeWidth="2"
+        />
 
         {[-11.6, -5.6, 0, 5.6, 11.6].map((r) => {
           const p1 = project(-CITY_HALF_EXTENT, r);
@@ -103,7 +114,7 @@ export function CityFallback2D({
           const q1 = project(r, -CITY_HALF_EXTENT);
           const q2 = project(r, CITY_HALF_EXTENT);
           return (
-            <g key={r} stroke="#F5F6F0" strokeWidth={r === 0 ? 11 : 7} strokeLinecap="butt">
+            <g key={r} stroke={profile.theme.roadHex} strokeWidth={r === 0 ? 11 : 7}>
               <line x1={p1.sx} y1={p1.sy} x2={p2.sx} y2={p2.sy} />
               <line x1={q1.sx} y1={q1.sy} x2={q2.sx} y2={q2.sy} />
             </g>
@@ -114,18 +125,49 @@ export function CityFallback2D({
           const p = project(b.x, b.z);
           const w = b.width * 6.5;
           const h = b.height * 6.5;
+          const fill = profile.theme.buildingPalette[b.toneIndex % profile.theme.buildingPalette.length];
           return (
-            <g key={b.id} opacity={0.86}>
+            <g key={b.id} opacity={0.88}>
               <rect
                 x={p.sx - w / 2}
                 y={p.sy - h}
                 width={w}
                 height={h}
                 rx={1.5}
-                fill="#B8C4B2"
-                stroke="#A5B39E"
+                fill={fill}
+                stroke={profile.theme.plinthHex}
                 strokeWidth={0.8}
               />
+            </g>
+          );
+        })}
+
+        {/* Clickable Real-World State Landmarks in 2D */}
+        {profile.landmarks.map((lm) => {
+          const p = project(lm.x, lm.z);
+          return (
+            <g
+              key={lm.id}
+              transform={`translate(${p.sx}, ${p.sy})`}
+              className="cursor-pointer"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectLandmark?.(lm);
+              }}
+            >
+              <polygon points="0,-24 14,-16 0,-8 -14,-16" fill="#D3A044" />
+              <polygon points="-14,-16 0,-8 0,6 -14,-2" fill="#2F4E5C" />
+              <polygon points="14,-16 0,-8 0,6 14,-2" fill="#466978" />
+              <text
+                x={0}
+                y={16}
+                textAnchor="middle"
+                fontSize="8.5"
+                fontWeight="700"
+                fill="#193D31"
+              >
+                {lm.nameZh.slice(0, 7)}
+              </text>
             </g>
           );
         })}
@@ -143,6 +185,7 @@ export function CityFallback2D({
         />
 
         <g
+          transform={`translate(320, 225) scale(${storeScale}) translate(-320, -225)`}
           className="cursor-pointer"
           onClick={(e) => {
             e.stopPropagation();
@@ -206,10 +249,27 @@ export function CityFallback2D({
                 <circle cx={0} cy={-3} r={9} fill="none" stroke="#193D31" strokeWidth={1.8} />
               )}
               {liveStatus === 'covered' && (
-                <ellipse cx={0} cy={1.8} rx={5.5} ry={3} fill="none" stroke="#E53935" strokeWidth={1.5} />
+                <ellipse
+                  cx={0}
+                  cy={1.8}
+                  rx={5.5}
+                  ry={3}
+                  fill="none"
+                  stroke="#E53935"
+                  strokeWidth={1.5}
+                />
               )}
               {liveStatus === 'outside_ta' && (
-                <ellipse cx={0} cy={1.8} rx={5.2} ry={2.8} fill="none" stroke="#F59E0B" strokeWidth={1.5} strokeDasharray="2 1.5" />
+                <ellipse
+                  cx={0}
+                  cy={1.8}
+                  rx={5.2}
+                  ry={2.8}
+                  fill="none"
+                  stroke="#F59E0B"
+                  strokeWidth={1.5}
+                  strokeDasharray="2 1.5"
+                />
               )}
               <circle cx={0} cy={-8} r={2.3} fill="#FCEEE2" stroke="#362F2B" strokeWidth={0.5} />
               <path
@@ -218,8 +278,24 @@ export function CityFallback2D({
                 stroke="#2E2A2B"
                 strokeWidth={0.45}
               />
-              <line x1={-1.1} y1={-1} x2={-1.1 - stride} y2={2.1} stroke="#2E2A2B" strokeWidth={1.1} strokeLinecap="round" />
-              <line x1={1.1} y1={-1} x2={1.1 + stride} y2={2.1} stroke="#2E2A2B" strokeWidth={1.1} strokeLinecap="round" />
+              <line
+                x1={-1.1}
+                y1={-1}
+                x2={-1.1 - stride}
+                y2={2.1}
+                stroke="#2E2A2B"
+                strokeWidth={1.1}
+                strokeLinecap="round"
+              />
+              <line
+                x1={1.1}
+                y1={-1}
+                x2={1.1 + stride}
+                y2={2.1}
+                stroke="#2E2A2B"
+                strokeWidth={1.1}
+                strokeLinecap="round"
+              />
             </g>
           );
         })}
