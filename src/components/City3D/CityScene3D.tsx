@@ -310,14 +310,21 @@ export function CityScene3D({
 
     const probe = detectSoftwareWebGL();
     if (!probe.supported) {
-      callbacksRef.current.onWebGLFallback('目前無法啟用 WebGL，已自動切換為 2D 平面示意圖');
+      callbacksRef.current.onWebGLFallback('目前瀏覽器未啟用 WebGL，請開啟硬體加速後重新整理頁面。');
       return;
     }
     const isSoftwareGl = probe.isSoftwareGl;
 
-    const width = Math.max(container.clientWidth, 320);
+    const width = Math.max(container.clientWidth, 300);
     const height = Math.max(container.clientHeight, 260);
     const aspect = width / height;
+
+    const getDefaultZoomForAspect = (a: number) => {
+      if (a < 0.78) return 0.66;
+      if (a < 0.96) return 0.8;
+      if (a < 1.15) return 0.94;
+      return 1.08;
+    };
 
     const initialProfile = getStateCityProfile(stateRef.current.layout.scope);
 
@@ -336,8 +343,9 @@ export function CityScene3D({
     );
     const DEFAULT_CAM_POS = new THREE.Vector3(26.5, 24.0, 26.5);
     const DEFAULT_TARGET = new THREE.Vector3(0, 0.3, 0);
+    let targetDefaultZoom = getDefaultZoomForAspect(aspect);
     camera.position.copy(DEFAULT_CAM_POS);
-    camera.zoom = 1.08;
+    camera.zoom = targetDefaultZoom;
     camera.lookAt(DEFAULT_TARGET);
     camera.updateProjectionMatrix();
 
@@ -349,7 +357,7 @@ export function CityScene3D({
         alpha: false,
       });
     } catch {
-      callbacksRef.current.onWebGLFallback('WebGL 啟動失敗，已自動切換為 2D 平面示意圖');
+      callbacksRef.current.onWebGLFallback('3D 繪圖環境啟動失敗，請重新整理頁面。');
       return;
     }
 
@@ -368,11 +376,12 @@ export function CityScene3D({
     domEl.style.width = '100%';
     domEl.style.height = '100%';
     domEl.style.cursor = 'grab';
+    domEl.style.touchAction = 'none';
     container.appendChild(domEl);
 
     const handleContextLost = (e: Event) => {
       e.preventDefault();
-      callbacksRef.current.onWebGLFallback('3D 繪圖環境中斷，已自動切換為 2D 平面示意圖');
+      callbacksRef.current.onWebGLFallback('3D 繪圖環境暫時中斷，請重新整理頁面。');
     };
     domEl.addEventListener('webglcontextlost', handleContextLost);
 
@@ -1037,7 +1046,7 @@ export function CityScene3D({
 
     const onPointerUp = (e: PointerEvent) => {
       const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-      if (dist > 6) return;
+      if (dist > 10) return;
 
       const rect = domEl.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1096,9 +1105,16 @@ export function CityScene3D({
       const h = container.clientHeight;
       if (w <= 0 || h <= 0) return;
       if (w === lastObservedW && h === lastObservedH) return;
+      const prevAspect = lastObservedW / Math.max(1, lastObservedH);
       lastObservedW = w;
       lastObservedH = h;
       const a = w / h;
+      const prevDefaultZoom = getDefaultZoomForAspect(prevAspect);
+      const nextDefaultZoom = getDefaultZoomForAspect(a);
+      targetDefaultZoom = nextDefaultZoom;
+      if (Math.abs(camera.zoom - prevDefaultZoom) < 0.06) {
+        camera.zoom = nextDefaultZoom;
+      }
       camera.left = (-FRUSTUM_SIZE * a) / 2;
       camera.right = (FRUSTUM_SIZE * a) / 2;
       camera.top = FRUSTUM_SIZE / 2;
@@ -1224,17 +1240,17 @@ export function CityScene3D({
         controls.target.x = THREE.MathUtils.damp(controls.target.x, DEFAULT_TARGET.x, 7, dt);
         controls.target.y = THREE.MathUtils.damp(controls.target.y, DEFAULT_TARGET.y, 7, dt);
         controls.target.z = THREE.MathUtils.damp(controls.target.z, DEFAULT_TARGET.z, 7, dt);
-        camera.zoom = THREE.MathUtils.damp(camera.zoom, 1.08, 7, dt);
+        camera.zoom = THREE.MathUtils.damp(camera.zoom, targetDefaultZoom, 7, dt);
         camera.updateProjectionMatrix();
 
         if (
           camera.position.distanceTo(DEFAULT_CAM_POS) < 0.08 &&
           controls.target.distanceTo(DEFAULT_TARGET) < 0.04 &&
-          Math.abs(camera.zoom - 1.08) < 0.01
+          Math.abs(camera.zoom - targetDefaultZoom) < 0.01
         ) {
           camera.position.copy(DEFAULT_CAM_POS);
           controls.target.copy(DEFAULT_TARGET);
-          camera.zoom = 1.08;
+          camera.zoom = targetDefaultZoom;
           camera.updateProjectionMatrix();
           resetCameraFlagRef.current = false;
         }

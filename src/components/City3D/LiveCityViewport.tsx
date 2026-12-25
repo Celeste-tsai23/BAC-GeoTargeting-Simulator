@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Layers, Map as MapIcon, Pause, Play, RotateCcw } from 'lucide-react';
+import { Box, Map as MapIcon, Pause, Play, RotateCcw } from 'lucide-react';
 import { getStoreById } from '../../data';
 import type { ScopeId } from '../../data/types';
 import {
@@ -7,7 +7,6 @@ import {
   generateCityLayout,
   type CitizenStatus,
 } from './cityGenerator';
-import { CityFallback2D } from './CityFallback2D';
 import { CityScene3D } from './CityScene3D';
 import { SceneInspectorCard } from './SceneInspectorCard';
 import type { LandmarkFootprint } from './stateProfiles';
@@ -41,7 +40,7 @@ export function LiveCityViewport({
   const selectedStore = getStoreById(scope);
   const scopeSubtitle = selectedStore
     ? `${selectedStore.state} · ${selectedStore.county}`
-    : '7 店合計策略｜商圈模擬示意';
+    : '群一 7 店合計商圈';
   const layout = useMemo(() => generateCityLayout(scope), [scope]);
 
   const citizensRuntime = useMemo(
@@ -65,10 +64,8 @@ export function LiveCityViewport({
   const [selectedLandmark, setSelectedLandmark] = useState<LandmarkFootprint | null>(null);
   const [cameraResetSignal, setCameraResetSignal] = useState(0);
   const [isCrowdMoving, setIsCrowdMoving] = useState(true);
-  const [use2DFallback, setUse2DFallback] = useState(false);
-  const [fallbackReason, setFallbackReason] = useState<string | null>(null);
+  const [webglError, setWebglError] = useState<string | null>(null);
 
-  // Clear stale selection whenever the user switches store scope
   useEffect(() => {
     setSelectedCitizenIndex(null);
     setLiveInspectOverride(null);
@@ -124,11 +121,6 @@ export function LiveCityViewport({
     setSelectedLandmark(null);
   };
 
-  const handleWebGLFallback = (reason: string) => {
-    setFallbackReason(reason);
-    setUse2DFallback(true);
-  };
-
   const handleSelectStoreAndEnter3D = (nextScope: ScopeId) => {
     onSelectScope(nextScope);
     setSelectedCitizenIndex(null);
@@ -140,125 +132,90 @@ export function LiveCityViewport({
 
   return (
     <section
-      className="relative flex flex-col w-full h-full min-h-[420px] bg-[#DFE6D7] rounded-xl border border-[#CBD4C3] overflow-hidden"
-      aria-label="中央 3D 等角微縮城市與門市地圖"
+      className="relative flex flex-col w-full h-full min-h-[380px] bg-[#DFE6D7] rounded-xl border border-[#CBD4C3] overflow-hidden"
+      aria-label="3D 商圈與全美門市分布"
     >
-      {/* Top Overlay Header inside Center Stage */}
-      <div className="pointer-events-none absolute top-0 left-0 right-0 z-10 flex items-start justify-between px-4 pt-3 gap-2">
-        <div className="min-w-0">
-          <h2 className="font-display text-sm font-bold tracking-wide text-[#193D31] truncate">
-            {viewMode === 'city3d' ? 'LIVE 3D CITY' : 'US STORE MAP'}
+      {/* Solid Non-Overlapping Top Bar (guaranteed zero text/control collision on Phone, Tablet & Desktop) */}
+      <div className="relative z-20 shrink-0 flex flex-wrap items-center justify-between px-3 sm:px-4 py-2 gap-2 bg-[#E8EEE3] border-b border-[#CBD4C3]">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-xs sm:text-sm font-bold tracking-wide text-[#193D31] truncate">
+            {viewMode === 'city3d' ? '3D 商圈檢視' : '全美門市分布'}
           </h2>
-          <p className="text-[11px] font-medium text-[#2F4B3E] mt-0.5 truncate">
-            {viewMode === 'city3d' ? scopeSubtitle : '美國 50 州策略門市分布圖'}
+          <p className="text-[11px] font-medium text-[#375245] truncate">
+            {viewMode === 'city3d' ? scopeSubtitle : '點選深綠色州別可切換門市'}
           </p>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <div
-            className="inline-flex items-center p-0.5 bg-[#FCFCF8] border border-[#C6D0BE] rounded-md"
+            className="inline-flex items-center p-0.5 bg-[#FCFCF8] border border-[#C6D0BE] rounded-lg"
             role="group"
-            aria-label="切換中央檢視模式"
+            aria-label="切換 3D 商圈與全美地圖"
           >
             <button
               type="button"
               onClick={() => onChangeViewMode('city3d')}
-              className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 viewMode === 'city3d'
                   ? 'bg-[#193D31] text-[#FCFCF8]'
                   : 'text-[#395347] hover:text-[#193D31]'
               }`}
             >
-              <Box className="w-3 h-3" />
+              <Box className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
               <span>3D 商圈</span>
             </button>
             <button
               type="button"
               onClick={() => onChangeViewMode('usmap')}
-              className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 viewMode === 'usmap'
                   ? 'bg-[#193D31] text-[#FCFCF8]'
                   : 'text-[#395347] hover:text-[#193D31]'
               }`}
             >
-              <MapIcon className="w-3 h-3" />
+              <MapIcon className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
               <span>美國地圖</span>
             </button>
           </div>
 
           {viewMode === 'city3d' && (
-            <button
-              type="button"
-              onClick={() => setIsCrowdMoving((m) => !m)}
-              className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] font-medium text-[#193D31] bg-[#FCFCF8] hover:bg-[#F3F6EE] border border-[#C6D0BE] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              title={isCrowdMoving ? '暫停客群步行' : '啟動客群步行'}
-            >
-              {isCrowdMoving ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-              <span className="hidden xl:inline">{isCrowdMoving ? '暫停動態' : '啟動動態'}</span>
-            </button>
-          )}
+            <>
+              <button
+                type="button"
+                onClick={() => setIsCrowdMoving((m) => !m)}
+                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 sm:py-1.5 text-[11px] font-medium text-[#193D31] bg-[#FCFCF8] hover:bg-[#F3F6EE] border border-[#C6D0BE] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                title={isCrowdMoving ? '暫停人流移動' : '繼續人流移動'}
+                aria-label={isCrowdMoving ? '暫停人流移動' : '繼續人流移動'}
+              >
+                {isCrowdMoving ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                <span className="hidden xl:inline">{isCrowdMoving ? '暫停走動' : '繼續走動'}</span>
+              </button>
 
-          {viewMode === 'city3d' && !use2DFallback && (
-            <button
-              type="button"
-              onClick={() => setCameraResetSignal((n) => n + 1)}
-              className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] font-medium text-[#193D31] bg-[#FCFCF8] hover:bg-[#F3F6EE] border border-[#C6D0BE] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              title="回到預設等角視角"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span className="hidden xl:inline">回預設視角</span>
-            </button>
-          )}
-
-          {viewMode === 'city3d' && (
-            <button
-              type="button"
-              onClick={() => {
-                setFallbackReason(null);
-                setUse2DFallback((prev) => !prev);
-              }}
-              className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] font-medium text-[#193D31] bg-[#FCFCF8] hover:bg-[#F3F6EE] border border-[#C6D0BE] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              title={use2DFallback ? '切換回 3D 場景' : '切換為 2D 平面圖'}
-            >
-              <Layers className="w-3 h-3" />
-              <span className="hidden xl:inline">{use2DFallback ? '切換 3D' : '2D 平面圖'}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setCameraResetSignal((n) => n + 1)}
+                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 sm:py-1.5 text-[11px] font-medium text-[#193D31] bg-[#FCFCF8] hover:bg-[#F3F6EE] border border-[#C6D0BE] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                title="重設 3D 視角"
+                aria-label="重設 3D 視角"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span className="hidden xl:inline">重設視角</span>
+              </button>
+            </>
           )}
         </div>
       </div>
 
-      {/* Interactive Inspector Card (Store, Real-World Landmark, or Walking Citizen) */}
-      {viewMode === 'city3d' && (
-        <SceneInspectorCard
-          selectedCitizen={selectedCitizen}
-          storeSelected={storeSelected}
-          selectedLandmark={selectedLandmark}
-          scope={scope}
-          radiusKm={radiusKm}
-          monthlyFrequency={monthlyFrequency}
-          onClose={handleClearSelection}
-        />
-      )}
-
-      {/* Main Center Stage Content */}
-      <div className="relative flex-1 w-full h-full">
+      {/* Main Unobstructed Center Canvas / US Map */}
+      <div className="relative flex-1 min-h-0 w-full">
         <div className={`w-full h-full ${viewMode === 'city3d' ? 'block' : 'hidden'}`}>
-          {use2DFallback ? (
-            <CityFallback2D
-              layout={layout}
-              citizensRuntime={citizensRuntime}
-              radiusKm={radiusKm}
-              coverageRatio={coverageRatio}
-              spend={spend}
-              isCrowdMoving={isCrowdMoving}
-              selectedCitizenIndex={selectedCitizenIndex}
-              storeSelected={storeSelected}
-              fallbackReason={fallbackReason}
-              onSelectCitizen={handleSelectCitizen}
-              onSelectStore={handleSelectStore}
-              onSelectLandmark={handleSelectLandmark}
-              onClearSelection={handleClearSelection}
-            />
+          {webglError ? (
+            <div className="w-full h-full flex items-center justify-center p-6 bg-[#DFE6D7]">
+              <div className="max-w-sm text-center bg-[#FCFCF8] border border-[#CBD4C3] rounded-xl p-5 space-y-2">
+                <p className="text-sm font-bold text-[#193D31]">無法載入 3D 畫面</p>
+                <p className="text-xs text-[#546A5F] leading-relaxed">{webglError}</p>
+              </div>
+            </div>
           ) : (
             <CityScene3D
               layout={layout}
@@ -276,9 +233,20 @@ export function LiveCityViewport({
               onSelectStore={handleSelectStore}
               onSelectLandmark={handleSelectLandmark}
               onClearSelection={handleClearSelection}
-              onWebGLFallback={handleWebGLFallback}
+              onWebGLFallback={setWebglError}
             />
           )}
+
+          {/* Inspector Card inside canvas bounds (never overlaps solid header or footer) */}
+          <SceneInspectorCard
+            selectedCitizen={selectedCitizen}
+            storeSelected={storeSelected}
+            selectedLandmark={selectedLandmark}
+            scope={scope}
+            radiusKm={radiusKm}
+            monthlyFrequency={monthlyFrequency}
+            onClose={handleClearSelection}
+          />
         </div>
 
         {viewMode === 'usmap' && (
@@ -294,34 +262,32 @@ export function LiveCityViewport({
         )}
       </div>
 
-      {/* Bottom Radius Anchor & High-Visibility Red / Yellow Accessible Legend */}
+      {/* Solid Non-Overlapping Footer Legend Bar in 3D Mode */}
       {viewMode === 'city3d' && (
-        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-10 flex flex-col items-center pb-3 px-3 gap-1.5">
-          <div className="inline-flex items-center gap-2 bg-[#193D31] text-[#FCFCF8] px-4 py-1.5 rounded-lg shadow-sm">
-            <span className="font-mono-num text-sm font-semibold">{radiusKm} km</span>
-            <span className="text-xs font-medium tracking-wide">
-              {scope === 'all' ? '商圈範圍' : `${scope} 商圈`}
+        <div className="shrink-0 bg-[#F7F9F4] border-t border-[#CBD4C3] px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+          <div className="flex items-center justify-between sm:justify-start gap-2 text-[11px]">
+            <span className="inline-flex items-center gap-1.5 bg-[#193D31] text-[#FCFCF8] px-2.5 py-0.5 rounded-md font-semibold whitespace-nowrap">
+              <span className="font-mono-num">{radiusKm} km</span>
+              <span>{scope === 'all' ? '商圈半徑' : `${scope}`}</span>
             </span>
-            <span className="text-[11px] text-[#CBE0D3] border-l border-[#376354] pl-2">
-              點選門市、地標或人物檢視詳情
-            </span>
+            <span className="text-[#566C60] truncate">點選門市、地標或人物查看資訊</span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-[#264236] bg-[#FCFCF8]/95 border border-[#CAD4C3] px-3 py-1 rounded-md">
-            <span className="inline-flex items-center gap-1.5">
-              <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#264236]">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
                 <circle cx="6" cy="6" r="4.5" fill="#E53935" stroke="#8E1917" strokeWidth="1.2" />
               </svg>
-              <span>圈內 TA（已覆蓋・紅）</span>
+              <span>圈內已投遞</span>
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
                 <polygon points="6,1 11,6 6,11 1,6" fill="#B71C1C" />
               </svg>
-              <span>圈內 TA（未覆蓋・深紅）</span>
+              <span>圈內未投遞</span>
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
                 <polygon
                   points="6,1 10.5,3.5 10.5,8.5 6,11 1.5,8.5 1.5,3.5"
                   fill="#FFD600"
@@ -329,10 +295,10 @@ export function LiveCityViewport({
                   strokeWidth="1.2"
                 />
               </svg>
-              <span>圈外 TA（超出半徑・黃）</span>
+              <span>圈外 TA</span>
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true">
                 <rect x="1.5" y="1.5" width="7" height="7" rx="1" fill="#97A299" />
               </svg>
               <span>一般居民</span>

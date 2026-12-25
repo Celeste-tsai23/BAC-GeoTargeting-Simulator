@@ -23,10 +23,10 @@ export function BottomSummaryBar({
 
   return (
     <footer
-      className="px-4 py-2.5 bg-[#FCFCF8] border-t border-[#D4DDD0] shrink-0"
-      aria-label="策略摘要與基準比較列"
+      className="px-3.5 sm:px-4 py-2.5 bg-[#FCFCF8] md:border-t md:border-[#D4DDD0] shrink-0"
+      aria-label="投放摘要與方案比較"
     >
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
         {/* 1. Budget Utilization */}
         <div className="flex flex-col gap-1">
           <div className="flex items-baseline justify-between gap-2 text-xs">
@@ -58,7 +58,7 @@ export function BottomSummaryBar({
         {/* 3. Audience Coverage Ratio */}
         <div className="flex flex-col gap-1 lg:px-4 lg:border-l lg:border-[#E4EAE0]">
           <div className="flex items-baseline justify-between gap-2 text-xs">
-            <span className="text-[#4A6156] font-medium">目標客群覆蓋率</span>
+            <span className="text-[#4A6156] font-medium">目標客群涵蓋率</span>
             <span
               className={`font-mono-num font-bold ${
                 output.coverageRatio < 0.999 ? 'text-[#A0721F]' : 'text-[#193D31]'
@@ -82,7 +82,7 @@ export function BottomSummaryBar({
           <button
             type="button"
             onClick={onOpenComparison}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#FCFCF8] bg-[#193D31] hover:bg-[#244B3D] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+            className="w-full lg:w-auto min-h-[42px] md:min-h-0 inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#FCFCF8] bg-[#193D31] hover:bg-[#244B3D] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
           >
             <Scale className="w-3.5 h-3.5" />
             <span>與基準方案比較</span>

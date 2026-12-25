@@ -115,29 +115,29 @@ export function StoreMapView({
   const hoveredStore = hoveredState ? getStoreById(hoveredState) : null;
 
   return (
-    <div className="w-full h-full flex flex-col pt-14 pb-3 px-3.5 overflow-y-auto bac-scroll bg-[#DFE6D7]">
-      {/* Editorial US 50-State Choropleth Map matching reference layout */}
-      <div className="flex-1 min-h-[260px] flex flex-col items-center justify-between bg-[#ECEAD9] border border-[#C6D0BE] rounded-lg px-3 py-2.5 relative">
+    <div className="w-full h-full flex flex-col py-2.5 sm:py-3 px-2.5 sm:px-3.5 overflow-y-auto bac-scroll bg-[#DFE6D7]">
+      {/* US 50-State Choropleth Map */}
+      <div className="flex-1 min-h-[250px] flex flex-col items-center justify-between bg-[#ECEAD9] border border-[#C6D0BE] rounded-lg px-3 py-2.5 relative">
         <div className="w-full flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold text-[#193D31]">
-            點選地圖上任一目標州，立即切換該門市並檢視 3D 商圈
+            點擊深綠色目標州，直接進入該門市 3D 商圈
           </span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={onSelectAllStores}
-              className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
+              className={`px-2.5 py-1.5 sm:py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
                 currentScope === 'all'
                   ? 'bg-[#193D31] text-[#FCFCF8]'
                   : 'bg-[#FCFCF8] text-[#193D31] border border-[#C6D0BE] hover:bg-[#F1F5EC]'
               }`}
             >
-              全部 7 店合計
+              全部 7 店
             </button>
             <button
               type="button"
               onClick={onSwitchTo3D}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#193D31] bg-[#FCFCF8] hover:bg-[#F1F5EC] border border-[#C6D0BE] rounded-md transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 text-[11px] font-semibold text-[#193D31] bg-[#FCFCF8] hover:bg-[#F1F5EC] border border-[#C6D0BE] rounded-md transition-colors cursor-pointer"
             >
               <span>回 3D 商圈</span>
               <ArrowRight className="w-3 h-3" />
@@ -160,7 +160,7 @@ export function StoreMapView({
             </p>
           ) : (
             <p className="text-[#546458] truncate whitespace-nowrap">
-              深橄欖綠州別為群一策略門市所在地（目前設定投放半徑 {radiusKm} km）
+              深綠色標示群一 7 家策略門市所在州別（目前半徑 {radiusKm} km）
             </p>
           )}
         </div>
@@ -168,9 +168,9 @@ export function StoreMapView({
         <div className="w-full flex-1 min-h-0 flex items-center justify-center overflow-hidden">
           <svg
             viewBox="0 0 900 555"
-            className="w-full h-full max-h-[370px] select-none"
+            className="w-full h-full max-h-[360px] select-none"
             role="img"
-            aria-label="美國 50 州策略門市分布地圖"
+            aria-label="美國 50 州策略門市分布圖"
             onMouseLeave={() => setHoveredState(null)}
           >
             {/* All 50 States Polygons */}

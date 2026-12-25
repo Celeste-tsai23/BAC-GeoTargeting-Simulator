@@ -127,7 +127,7 @@ export function useStrategyState() {
             prev.input.cpm,
             geoData
           );
-      const label = newScope === 'all' ? '全部 7 家門市' : `${newScope} 門市`;
+      const label = newScope === 'all' ? '全部 7 店' : `${newScope} 門市`;
       return {
         ...prev,
         input: {
@@ -135,7 +135,7 @@ export function useStrategyState() {
           scope: newScope,
           budget: nextBudget,
         },
-        budgetNotice: `已切換至「${label}」，預算同步帶入足額覆蓋門檻 $${Math.round(nextBudget).toLocaleString('en-US')}`,
+        budgetNotice: `已切換至「${label}」，預算已自動帶入足額門檻 $${Math.round(nextBudget).toLocaleString('en-US')}`,
       };
     });
   }, []);

@@ -31,7 +31,7 @@ export function BaselineComparisonModal({
   if (!open) return null;
 
   const store = getStoreById(currentInput.scope);
-  const scopeLabel = store ? `${store.state} (${store.county})` : '群一全部 7 店';
+  const scopeLabel = store ? `${store.state}（${store.county}）` : '群一全部 7 店';
 
   const rows: Array<{
     label: string;
@@ -41,13 +41,13 @@ export function BaselineComparisonModal({
     deltaClass?: string;
   }> = [
     {
-      label: '廣告投放半徑',
+      label: '投放半徑',
       baseline: `${baselineInput.radiusKm} km`,
       current: `${currentInput.radiusKm} km`,
       delta: `${currentInput.radiusKm - baselineInput.radiusKm >= 0 ? '+' : ''}${currentInput.radiusKm - baselineInput.radiusKm} km`,
     },
     {
-      label: '商圈人口（依 FIPS 去重）',
+      label: '商圈人口（排除重複郡）',
       baseline: formatInteger(baselineOutput.population),
       current: formatInteger(currentOutput.population),
       delta: `${currentOutput.population - baselineOutput.population >= 0 ? '+' : ''}${formatInteger(currentOutput.population - baselineOutput.population)}`,
@@ -65,7 +65,7 @@ export function BaselineComparisonModal({
       delta: `${currentOutput.reach - baselineOutput.reach >= 0 ? '+' : ''}${formatInteger(currentOutput.reach - baselineOutput.reach)} 人`,
     },
     {
-      label: '目標客群覆蓋率',
+      label: '目標客群涵蓋率',
       baseline: formatRatioPercent(baselineOutput.coverageRatio, 1),
       current: formatRatioPercent(currentOutput.coverageRatio, 1),
       delta: formatDeltaPercentagePoints(
@@ -86,7 +86,7 @@ export function BaselineComparisonModal({
       delta: formatSignedCurrency(currentOutput.spend - baselineOutput.spend),
     },
     {
-      label: '淨增新客數（精確小數）',
+      label: '淨增新客數',
       baseline: `${formatDecimal(baselineOutput.incrementalNewCustomers, 2)} 人`,
       current: `${formatDecimal(currentOutput.incrementalNewCustomers, 2)} 人`,
       delta: `${currentOutput.incrementalNewCustomers - baselineOutput.incrementalNewCustomers >= 0 ? '+' : ''}${formatDecimal(currentOutput.incrementalNewCustomers - baselineOutput.incrementalNewCustomers, 2)} 人`,
@@ -128,60 +128,60 @@ export function BaselineComparisonModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#193D31]/45 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#193D31]/45 p-2.5 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="比較基準方案"
+      aria-label="方案效益比較"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl bg-[#FCFCF8] border border-[#CBD4C3] rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="w-full max-w-3xl bg-[#FCFCF8] border border-[#CBD4C3] rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[90dvh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-3.5 bg-[#193D31] text-[#FCFCF8] flex items-center justify-between gap-3">
-          <div>
-            <h3 className="font-display text-sm font-bold tracking-wide">
+        <div className="px-4 sm:px-5 py-3.5 bg-[#193D31] text-[#FCFCF8] flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="font-display text-sm font-bold tracking-wide truncate">
               方案效益比較：{scopeLabel}
             </h3>
             <p className="text-[11px] text-[#C8D8CE] mt-0.5">
-              基準方案係以相同門市範圍套用「20 km・基準情境・足額預算」進行試算。
+              基準方案採相同門市範圍，套用「20 km・基準情境・足額預算」計算。
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#DCE6DF] hover:text-white rounded-md hover:bg-white/10 cursor-pointer"
-            aria-label="關閉比較視窗"
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#DCE6DF] hover:text-white rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
+            aria-label="關閉視窗"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto bac-scroll space-y-4">
+        <div className="p-3.5 sm:p-5 overflow-y-auto bac-scroll space-y-4">
           <div className="overflow-x-auto border border-[#D8E1D2] rounded-lg">
-            <table className="w-full text-xs text-left border-collapse">
+            <table className="w-full min-w-[460px] text-xs text-left border-collapse">
               <thead className="bg-[#EEF2E9] text-[#244B3D]">
                 <tr>
-                  <th className="px-3.5 py-2.5 font-semibold">評估指標</th>
-                  <th className="px-3.5 py-2.5 font-semibold text-right">
+                  <th className="px-3 sm:px-3.5 py-2.5 font-semibold">項目</th>
+                  <th className="px-3 sm:px-3.5 py-2.5 font-semibold text-right">
                     基準方案（20 km）
                   </th>
-                  <th className="px-3.5 py-2.5 font-semibold text-right">目前試算方案</th>
-                  <th className="px-3.5 py-2.5 font-semibold text-right">增減差異</th>
+                  <th className="px-3 sm:px-3.5 py-2.5 font-semibold text-right">目前方案</th>
+                  <th className="px-3 sm:px-3.5 py-2.5 font-semibold text-right">增減差異</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E7ECE3]">
                 {rows.map((r) => (
                   <tr key={r.label} className="hover:bg-[#F5F8F1]">
-                    <td className="px-3.5 py-2.5 font-medium text-[#193D31]">{r.label}</td>
-                    <td className="px-3.5 py-2.5 text-right font-mono-num text-[#4A6156]">
+                    <td className="px-3 sm:px-3.5 py-2.5 font-medium text-[#193D31]">{r.label}</td>
+                    <td className="px-3 sm:px-3.5 py-2.5 text-right font-mono-num text-[#4A6156]">
                       {r.baseline}
                     </td>
-                    <td className="px-3.5 py-2.5 text-right font-mono-num font-semibold text-[#193D31]">
+                    <td className="px-3 sm:px-3.5 py-2.5 text-right font-mono-num font-semibold text-[#193D31]">
                       {r.current}
                     </td>
                     <td
-                      className={`px-3.5 py-2.5 text-right font-mono-num ${
+                      className={`px-3 sm:px-3.5 py-2.5 text-right font-mono-num ${
                         r.deltaClass ?? 'text-[#3D574A]'
                       }`}
                     >
@@ -194,7 +194,7 @@ export function BaselineComparisonModal({
           </div>
 
           <p className="text-[11px] text-[#5B7065] bg-[#F1F5ED] border border-[#DCE4D6] rounded-lg px-3.5 py-2.5 leading-relaxed">
-            備註：百分比指標差異以百分點（pp）呈現。本模型屬固定轉換率之費米試算，未納入廣告疲勞、競價成本波動與邊際報酬遞減，因此最高估算貢獻不代表實務上必然的最佳投放方案。
+            註：比率項目差異以百分點（pp）表示。本試算採固定轉換率估算，未計入廣告疲勞、競價波動或邊際報酬遞減，實際投放仍須視通路成效滾動調整。
           </p>
         </div>
       </div>
