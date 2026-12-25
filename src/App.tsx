@@ -68,10 +68,10 @@ export default function App() {
           {/* Mobile-only live KPI strip so slider adjustments show instant results */}
           <div className="md:hidden shrink-0 bg-[#193D31] text-[#FCFCF8] rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
             <div className="min-w-0">
-              <p className="text-[10px] text-[#C5D5CA] truncate">
+              <p className="text-[10px] text-[#C5D5CA] leading-tight">
                 增量貢獻占全美20店年化毛利比例
               </p>
-              <p className="font-mono-num text-lg font-bold leading-tight">
+              <p className="font-mono-num text-lg font-bold leading-tight mt-0.5">
                 {formatSignedPercentPoints(strategy.output.impactPercentage, 2)}
               </p>
             </div>

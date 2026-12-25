@@ -146,21 +146,21 @@ export function StoreMapView({
         </div>
 
         {/* Fixed-height single-line info bar — ZERO layout shift when moving cursor between states */}
-        <div className="w-full h-6 shrink-0 flex items-center text-[11px] mt-1 overflow-hidden">
+        <div className="w-full min-h-[24px] shrink-0 flex items-center text-[11px] mt-1 overflow-hidden">
           {hoveredStore ? (
             <p className="text-[#193D31] font-medium truncate whitespace-nowrap">
               <strong>{hoveredStore.state}</strong>（{hoveredStore.county}）· 20 km 人口{' '}
               <span className="font-mono-num font-semibold">
                 {formatInteger(hoveredStore.population20km)}
               </span>{' '}
-              · 年化毛利{' '}
+              · 毛利{' '}
               <span className="font-mono-num font-semibold">
                 {formatCurrency(hoveredStore.annualizedGrossProfit)}
               </span>
             </p>
           ) : (
             <p className="text-[#546458] truncate whitespace-nowrap">
-              深綠色標示群一 7 家策略門市所在州別（目前半徑 {radiusKm} km）
+              深綠色為群一 7 家門市所在州（半徑 {radiusKm} km）
             </p>
           )}
         </div>

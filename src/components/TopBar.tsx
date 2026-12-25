@@ -41,19 +41,43 @@ export function TopBar({
   };
 
   return (
-    <header className="h-12 md:h-14 px-2.5 sm:px-4 md:px-5 bg-[#193D31] text-[#FCFCF8] flex items-center justify-between gap-2 sm:gap-3 shrink-0 border-b border-[#112B22]">
-      {/* Brand Title */}
-      <h1 className="font-display text-sm sm:text-base md:text-lg font-bold tracking-wide whitespace-nowrap shrink-0">
-        BAC
-        <span className="text-[#809B60] font-normal mx-1 sm:mx-1.5">|</span>
-        <span className="sm:hidden">投放試算</span>
-        <span className="hidden sm:inline">門市廣告效益試算</span>
-      </h1>
+    <header className="px-3 sm:px-4 md:px-5 py-2 sm:py-0 sm:h-14 bg-[#193D31] text-[#FCFCF8] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 shrink-0 border-b border-[#112B22]">
+      {/* Row 1 on Mobile / Left on Desktop: Brand Title + Mobile Quick Actions */}
+      <div className="flex items-center justify-between gap-2 shrink-0">
+        <h1 className="font-display text-sm sm:text-base md:text-lg font-bold tracking-wide whitespace-nowrap">
+          BAC
+          <span className="text-[#809B60] font-normal mx-1.5">|</span>
+          <span>門市廣告效益試算</span>
+        </h1>
 
-      {/* Functional Toolbar Controls */}
-      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-        {/* Store Scope Dropdown + US Map Trigger */}
-        <div className="flex items-center bg-[#244B3D] border border-white/15 rounded-lg overflow-hidden min-w-0">
+        {/* Mobile-only compact utility actions on Row 1 */}
+        <div className="flex sm:hidden items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onReset}
+            className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-[#FCFCF8] bg-[#244B3D] active:bg-[#2E5B4B] border border-white/15 rounded-lg whitespace-nowrap cursor-pointer"
+            title="回復預設條件（全部 7 店・20 km）"
+            aria-label="重設條件"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>重設</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenDataSources}
+            className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-[#FCFCF8] bg-[#244B3D] active:bg-[#2E5B4B] border border-white/15 rounded-lg whitespace-nowrap cursor-pointer"
+            title="查看資料來源與試算假設"
+            aria-label="資料與假設"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>假設</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Row 2 on Mobile (full-width selector, zero truncation) / Right Toolbar on Tablet & Desktop */}
+      <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center flex-1 sm:flex-initial bg-[#244B3D] border border-white/15 rounded-lg overflow-hidden min-w-0">
           <label htmlFor="store-scope-select" className="sr-only">
             選擇試算門市
           </label>
@@ -61,7 +85,7 @@ export function TopBar({
             id="store-scope-select"
             value={scope}
             onChange={(e) => onSelectScope(e.target.value)}
-            className="bg-transparent text-xs font-medium text-[#FCFCF8] pl-2 sm:pl-3 pr-1.5 sm:pr-2 py-1.5 max-w-[132px] sm:max-w-[200px] md:max-w-none truncate focus:outline-none cursor-pointer"
+            className="flex-1 sm:flex-initial bg-transparent text-xs font-medium text-[#FCFCF8] pl-3 pr-2 py-2 sm:py-1.5 min-w-0 sm:max-w-[210px] md:max-w-none focus:outline-none cursor-pointer"
           >
             <option value="all" className="text-[#193D31] bg-[#FCFCF8]">
               全部 7 店合計（群一）
@@ -75,30 +99,31 @@ export function TopBar({
           <button
             type="button"
             onClick={onOpenStoreMap}
-            className="inline-flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1.5 text-xs font-medium text-[#DCE6DF] hover:text-white hover:bg-white/10 border-l border-white/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1 px-2.5 py-2 sm:py-1.5 text-xs font-medium text-[#DCE6DF] hover:text-white hover:bg-white/10 border-l border-white/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             title="切換全美門市地圖"
             aria-label="切換全美門市地圖"
           >
             <MapPin className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">全美地圖</span>
+            <span className="sm:hidden md:inline">地圖</span>
           </button>
         </div>
 
+        {/* Tablet & Desktop Utility Actions */}
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 text-xs font-medium text-[#FCFCF8] bg-[#244B3D] hover:bg-[#2E5B4B] border border-white/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="hidden sm:inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#FCFCF8] bg-[#244B3D] hover:bg-[#2E5B4B] border border-white/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           title="回復預設條件（全部 7 店・20 km）"
           aria-label="重設條件"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">重設</span>
+          <span>重設</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenDataSources}
-          className="inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 text-xs font-medium text-[#FCFCF8] bg-[#244B3D] hover:bg-[#2E5B4B] border border-white/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="hidden sm:inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#FCFCF8] bg-[#244B3D] hover:bg-[#2E5B4B] border border-white/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           title="查看資料來源與試算假設"
           aria-label="資料與假設"
         >

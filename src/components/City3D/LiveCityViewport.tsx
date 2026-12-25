@@ -135,10 +135,11 @@ export function LiveCityViewport({
       className="relative flex flex-col w-full h-full min-h-[380px] bg-[#DFE6D7] rounded-xl border border-[#CBD4C3] overflow-hidden"
       aria-label="3D 商圈與全美門市分布"
     >
-      {/* Solid Non-Overlapping Top Bar (guaranteed zero text/control collision on Phone, Tablet & Desktop) */}
-      <div className="relative z-20 shrink-0 flex flex-wrap items-center justify-between px-3 sm:px-4 py-2 gap-2 bg-[#E8EEE3] border-b border-[#CBD4C3]">
-        <div className="min-w-0 flex-1">
-          <h2 className="font-display text-xs sm:text-sm font-bold tracking-wide text-[#193D31] truncate">
+      {/* Solid Non-Overlapping Top Bar (Zero truncation on Phone, Tablet & Desktop) */}
+      <div className="relative z-20 shrink-0 flex items-center justify-between px-3 sm:px-4 py-2 gap-2 bg-[#E8EEE3] border-b border-[#CBD4C3]">
+        {/* Title & subtitle on Tablet/Desktop (Mobile shows full store selector right above in TopBar) */}
+        <div className="hidden sm:block min-w-0 flex-1">
+          <h2 className="font-display text-sm font-bold tracking-wide text-[#193D31] truncate">
             {viewMode === 'city3d' ? '3D 商圈檢視' : '全美門市分布'}
           </h2>
           <p className="text-[11px] font-medium text-[#375245] truncate">
@@ -146,7 +147,7 @@ export function LiveCityViewport({
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
           <div
             className="inline-flex items-center p-0.5 bg-[#FCFCF8] border border-[#C6D0BE] rounded-lg"
             role="group"
@@ -179,29 +180,29 @@ export function LiveCityViewport({
           </div>
 
           {viewMode === 'city3d' && (
-            <>
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsCrowdMoving((m) => !m)}
-                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 sm:py-1.5 text-[11px] font-medium text-[#193D31] bg-[#FCFCF8] hover:bg-[#F3F6EE] border border-[#C6D0BE] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1.5 text-[11px] font-medium text-[#193D31] bg-[#FCFCF8] hover:bg-[#F3F6EE] border border-[#C6D0BE] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 title={isCrowdMoving ? '暫停人流移動' : '繼續人流移動'}
                 aria-label={isCrowdMoving ? '暫停人流移動' : '繼續人流移動'}
               >
                 {isCrowdMoving ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                <span className="hidden xl:inline">{isCrowdMoving ? '暫停走動' : '繼續走動'}</span>
+                <span className="sm:hidden xl:inline">{isCrowdMoving ? '暫停' : '播放'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setCameraResetSignal((n) => n + 1)}
-                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 sm:py-1.5 text-[11px] font-medium text-[#193D31] bg-[#FCFCF8] hover:bg-[#F3F6EE] border border-[#C6D0BE] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1.5 text-[11px] font-medium text-[#193D31] bg-[#FCFCF8] hover:bg-[#F3F6EE] border border-[#C6D0BE] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 title="重設 3D 視角"
                 aria-label="重設 3D 視角"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span className="hidden xl:inline">重設視角</span>
+                <span className="sm:hidden xl:inline">視角</span>
               </button>
-            </>
+            </div>
           )}
         </div>
       </div>
@@ -265,15 +266,15 @@ export function LiveCityViewport({
       {/* Solid Non-Overlapping Footer Legend Bar in 3D Mode */}
       {viewMode === 'city3d' && (
         <div className="shrink-0 bg-[#F7F9F4] border-t border-[#CBD4C3] px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
-          <div className="flex items-center justify-between sm:justify-start gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between sm:justify-start gap-x-2 gap-y-1 text-[11px]">
             <span className="inline-flex items-center gap-1.5 bg-[#193D31] text-[#FCFCF8] px-2.5 py-0.5 rounded-md font-semibold whitespace-nowrap">
               <span className="font-mono-num">{radiusKm} km</span>
-              <span>{scope === 'all' ? '商圈半徑' : `${scope}`}</span>
+              <span>{scope === 'all' ? '商圈半徑' : scope}</span>
             </span>
-            <span className="text-[#566C60] truncate">點選門市、地標或人物查看資訊</span>
+            <span className="text-[#566C60]">點選門市、地標或人物查看資訊</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#264236]">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-x-2.5 gap-y-1 text-[11px] text-[#264236]">
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
               <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
                 <circle cx="6" cy="6" r="4.5" fill="#E53935" stroke="#8E1917" strokeWidth="1.2" />
