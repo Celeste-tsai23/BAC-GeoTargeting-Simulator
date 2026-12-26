@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Map as MapIcon, Pause, Play, RotateCcw } from 'lucide-react';
 import { getStoreById } from '../../data';
 import type { ScopeId } from '../../data/types';
@@ -14,6 +14,11 @@ import { StoreMapView } from './StoreMapView';
 
 export type CenterViewMode = 'city3d' | 'usmap';
 
+export interface InspectorCommand {
+  nonce: number;
+  action: 'select_red_ta' | 'clear';
+}
+
 interface LiveCityViewportProps {
   scope: ScopeId;
   radiusKm: number;
@@ -24,6 +29,8 @@ interface LiveCityViewportProps {
   viewMode: CenterViewMode;
   onChangeViewMode: (mode: CenterViewMode) => void;
   onSelectScope: (scope: ScopeId) => void;
+  inspectorCommand?: InspectorCommand | null;
+  highlightLegend?: boolean;
 }
 
 export function LiveCityViewport({
@@ -36,6 +43,8 @@ export function LiveCityViewport({
   viewMode,
   onChangeViewMode,
   onSelectScope,
+  inspectorCommand = null,
+  highlightLegend = false,
 }: LiveCityViewportProps) {
   const selectedStore = getStoreById(scope);
   const scopeSubtitle = selectedStore
@@ -72,6 +81,32 @@ export function LiveCityViewport({
     setStoreSelected(false);
     setSelectedLandmark(null);
   }, [scope]);
+
+  const lastHandledNonceRef = useRef(0);
+
+  useEffect(() => {
+    if (!inspectorCommand || inspectorCommand.nonce === lastHandledNonceRef.current) return;
+    lastHandledNonceRef.current = inspectorCommand.nonce;
+
+    if (inspectorCommand.action === 'clear') {
+      setSelectedCitizenIndex(null);
+      setLiveInspectOverride(null);
+      setStoreSelected(false);
+      setSelectedLandmark(null);
+      return;
+    }
+    if (inspectorCommand.action === 'select_red_ta') {
+      const covered = citizensRuntime.filter((c) => c.status === 'covered');
+      const preferred =
+        covered.find((c) => c.distanceKm >= 7 && c.distanceKm <= 15) ?? covered[0];
+      if (preferred) {
+        setStoreSelected(false);
+        setSelectedLandmark(null);
+        setLiveInspectOverride(null);
+        setSelectedCitizenIndex(preferred.index);
+      }
+    }
+  }, [inspectorCommand, citizensRuntime]);
 
   const selectedCitizen = useMemo(() => {
     if (selectedCitizenIndex === null) return null;
@@ -265,7 +300,13 @@ export function LiveCityViewport({
 
       {/* Solid Non-Overlapping Footer Legend Bar in 3D Mode */}
       {viewMode === 'city3d' && (
-        <div className="shrink-0 bg-[#F7F9F4] border-t border-[#CBD4C3] px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+        <div
+          className={`shrink-0 border-t px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 transition-all duration-500 ${
+            highlightLegend
+              ? 'bg-[#FFFDF5] border-[#E53935] ring-2 ring-inset ring-[#E53935]/55'
+              : 'bg-[#F7F9F4] border-[#CBD4C3]'
+          }`}
+        >
           <div className="flex flex-wrap items-center justify-between sm:justify-start gap-x-2 gap-y-1 text-[11px]">
             <span className="inline-flex items-center gap-1.5 bg-[#193D31] text-[#FCFCF8] px-2.5 py-0.5 rounded-md font-semibold whitespace-nowrap">
               <span className="font-mono-num">{radiusKm} km</span>

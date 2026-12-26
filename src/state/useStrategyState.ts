@@ -270,6 +270,53 @@ export function useStrategyState() {
     });
   }, []);
 
+  const applyScenarioPreset = useCallback(
+    (opts: {
+      scope: ScopeId;
+      scenario: ScenarioKey;
+      radiusKm: number;
+      useFullRequiredBudget: boolean;
+    }) => {
+      const sc = geoData.scenarios[opts.scenario];
+      const isBaseAll20 = opts.scope === 'all' && opts.radiusKm === 20;
+      const budget = opts.useFullRequiredBudget
+        ? isBaseAll20
+          ? sc.budget
+          : computeRequiredBudget(
+              opts.scope,
+              opts.radiusKm,
+              sc.targetRatio,
+              sc.monthlyFrequency,
+              sc.months,
+              sc.cpm,
+              geoData
+            )
+        : sc.budget;
+
+      setState({
+        input: {
+          scope: opts.scope,
+          radiusKm: opts.radiusKm,
+          budget,
+          targetRatio: sc.targetRatio,
+          monthlyFrequency: sc.monthlyFrequency,
+          months: sc.months,
+          cpm: sc.cpm,
+          ctr: sc.ctr,
+          cvr: sc.cvr,
+          incrementality: sc.incrementality,
+          firstPurchaseGrossProfit: sc.firstPurchaseGrossProfit,
+          followUpGrossProfit: sc.followUpGrossProfit,
+          grossProfitPerCustomer: sc.grossProfitPerCustomer,
+        },
+        referenceScenario: opts.scenario,
+        isCustom: !isBaseAll20 || !opts.useFullRequiredBudget,
+        budgetNotice: null,
+      });
+    },
+    []
+  );
+
   const resetAll = useCallback(() => {
     setState(buildInitialState());
   }, []);
@@ -296,6 +343,7 @@ export function useStrategyState() {
     updateMonthlyFrequency,
     updateAdvancedParam,
     resetAdvancedParams,
+    applyScenarioPreset,
     resetAll,
     dismissBudgetNotice,
   };

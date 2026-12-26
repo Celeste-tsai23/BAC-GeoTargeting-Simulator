@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BarChart3, Box, SlidersHorizontal } from 'lucide-react';
 import { BaselineComparisonModal } from './components/BaselineComparisonModal';
 import { BottomSummaryBar } from './components/BottomSummaryBar';
@@ -6,9 +6,13 @@ import { CampaignSettingsPanel } from './components/CampaignSettingsPanel';
 import {
   LiveCityViewport,
   type CenterViewMode,
+  type InspectorCommand,
 } from './components/City3D/LiveCityViewport';
 import { DataSourcesModal } from './components/DataSourcesModal';
-import { EstimatedImpactPanel } from './components/EstimatedImpactPanel';
+import {
+  EstimatedImpactPanel,
+  type ImpactHighlightTarget,
+} from './components/EstimatedImpactPanel';
 import { TopBar } from './components/TopBar';
 import { useStrategyState } from './state/useStrategyState';
 import {
@@ -19,29 +23,326 @@ import {
 
 type MobileTab = 'city' | 'settings' | 'impact';
 
+const TOTAL_PRESENTATION_STEPS = 12;
+
 export default function App() {
   const strategy = useStrategyState();
 
   const [centerViewMode, setCenterViewMode] = useState<CenterViewMode>('city3d');
   const [mobileTab, setMobileTab] = useState<MobileTab>('city');
+  const [settingsTab, setSettingsTab] = useState<'core' | 'advanced'>('core');
+  const [impactTab, setImpactTab] = useState<'summary' | 'funnel'>('summary');
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const [dataSourcesOpen, setDataSourcesOpen] = useState(false);
+  const [inspectorCommand, setInspectorCommand] = useState<InspectorCommand | null>(null);
 
+  // 0 = free interactive mode; 1..12 = presenter clicker / arrow-key guided flow
+  const [presentationStep, setPresentationStep] = useState(0);
+  const stepRef = useRef(0);
+  stepRef.current = presentationStep;
+
+  const commandNonceRef = useRef(0);
+  const issueInspectorCommand = useCallback((action: 'select_red_ta' | 'clear') => {
+    commandNonceRef.current += 1;
+    setInspectorCommand({ nonce: commandNonceRef.current, action });
+  }, []);
+
+  const applyPresentationStep = useCallback(
+    (nextStep: number) => {
+      // Wrap back to clean free mode after step 12 or below step 1
+      if (nextStep <= 0 || nextStep > TOTAL_PRESENTATION_STEPS) {
+        setPresentationStep(0);
+        setComparisonOpen(false);
+        setSettingsTab('core');
+        setImpactTab('summary');
+        issueInspectorCommand('clear');
+        return;
+      }
+
+      setPresentationStep(nextStep);
+      setDataSourcesOpen(false);
+
+      switch (nextStep) {
+        // 1~3: 依序放大由左到右介紹三個欄位
+        case 1:
+          strategy.applyScenarioPreset({
+            scope: 'all',
+            scenario: 'base',
+            radiusKm: 20,
+            useFullRequiredBudget: true,
+          });
+          setCenterViewMode('city3d');
+          setSettingsTab('core');
+          setImpactTab('summary');
+          setComparisonOpen(false);
+          issueInspectorCommand('clear');
+          setMobileTab('settings');
+          break;
+
+        case 2:
+          strategy.applyScenarioPreset({
+            scope: 'all',
+            scenario: 'base',
+            radiusKm: 20,
+            useFullRequiredBudget: true,
+          });
+          setCenterViewMode('city3d');
+          setSettingsTab('core');
+          setImpactTab('summary');
+          setComparisonOpen(false);
+          issueInspectorCommand('clear');
+          setMobileTab('city');
+          break;
+
+        case 3:
+          strategy.applyScenarioPreset({
+            scope: 'all',
+            scenario: 'base',
+            radiusKm: 20,
+            useFullRequiredBudget: true,
+          });
+          setCenterViewMode('city3d');
+          setSettingsTab('core');
+          setImpactTab('summary');
+          setComparisonOpen(false);
+          issueInspectorCommand('clear');
+          setMobileTab('impact');
+          break;
+
+        // 4: 聚焦 3D 商圈紅、黃色小人與圖例
+        case 4:
+          strategy.applyScenarioPreset({
+            scope: 'all',
+            scenario: 'base',
+            radiusKm: 20,
+            useFullRequiredBudget: true,
+          });
+          setCenterViewMode('city3d');
+          setSettingsTab('core');
+          setImpactTab('summary');
+          setComparisonOpen(false);
+          issueInspectorCommand('clear');
+          setMobileTab('city');
+          break;
+
+        // 5: 自動點開一個圈內紅色小人（看距離、狀態與對應商品）
+        case 5:
+          strategy.applyScenarioPreset({
+            scope: 'all',
+            scenario: 'base',
+            radiusKm: 20,
+            useFullRequiredBudget: true,
+          });
+          setCenterViewMode('city3d');
+          setSettingsTab('core');
+          setImpactTab('summary');
+          setComparisonOpen(false);
+          issueInspectorCommand('select_red_ta');
+          setMobileTab('city');
+          break;
+
+        // 6: 關閉紅色小人卡片，聚焦右側 +1.76% 年度淨貢獻占比
+        case 6:
+          strategy.applyScenarioPreset({
+            scope: 'all',
+            scenario: 'base',
+            radiusKm: 20,
+            useFullRequiredBudget: true,
+          });
+          setCenterViewMode('city3d');
+          setSettingsTab('core');
+          setImpactTab('summary');
+          setComparisonOpen(false);
+          issueInspectorCommand('clear');
+          setMobileTab('impact');
+          break;
+
+        // 7: 半徑拉到 35 km（維持原預算），聚焦深紅色未覆蓋小人與右側紅色預算缺口警示
+        case 7:
+          strategy.applyScenarioPreset({
+            scope: 'all',
+            scenario: 'base',
+            radiusKm: 35,
+            useFullRequiredBudget: false,
+          });
+          setCenterViewMode('city3d');
+          setSettingsTab('core');
+          setImpactTab('summary');
+          setComparisonOpen(false);
+          issueInspectorCommand('clear');
+          setMobileTab('city');
+          break;
+
+        // 8: 一鍵「帶入足額預算」，圈內小人全轉亮紅、右側效益同步重算
+        case 8:
+          strategy.applyScenarioPreset({
+            scope: 'all',
+            scenario: 'base',
+            radiusKm: 35,
+            useFullRequiredBudget: true,
+          });
+          setCenterViewMode('city3d');
+          setSettingsTab('core');
+          setImpactTab('summary');
+          setComparisonOpen(false);
+          issueInspectorCommand('clear');
+          setMobileTab('impact');
+          break;
+
+        // 9: 點開底部「與基準方案比較」
+        case 9:
+          strategy.applyScenarioPreset({
+            scope: 'all',
+            scenario: 'base',
+            radiusKm: 35,
+            useFullRequiredBudget: true,
+          });
+          setCenterViewMode('city3d');
+          setSettingsTab('core');
+          setImpactTab('summary');
+          issueInspectorCommand('clear');
+          setComparisonOpen(true);
+          break;
+
+        // 10: 關閉比較、重設回預設條件並切換至「美國地圖」
+        case 10:
+          strategy.applyScenarioPreset({
+            scope: 'all',
+            scenario: 'base',
+            radiusKm: 20,
+            useFullRequiredBudget: true,
+          });
+          setComparisonOpen(false);
+          setSettingsTab('core');
+          setImpactTab('summary');
+          issueInspectorCommand('clear');
+          setCenterViewMode('usmap');
+          setMobileTab('city');
+          break;
+
+        // 11: 選擇 Nevada 進入拉斯維加斯 3D 門市商圈
+        case 11:
+          strategy.applyScenarioPreset({
+            scope: 'Nevada',
+            scenario: 'base',
+            radiusKm: 20,
+            useFullRequiredBudget: true,
+          });
+          setComparisonOpen(false);
+          setSettingsTab('core');
+          setImpactTab('summary');
+          issueInspectorCommand('clear');
+          setCenterViewMode('city3d');
+          setMobileTab('city');
+          break;
+
+        // 12: 同時展示並聚焦左側「進階參數」與右側「漏斗明細」
+        case 12:
+          strategy.applyScenarioPreset({
+            scope: 'Nevada',
+            scenario: 'base',
+            radiusKm: 20,
+            useFullRequiredBudget: true,
+          });
+          setComparisonOpen(false);
+          issueInspectorCommand('clear');
+          setCenterViewMode('city3d');
+          setSettingsTab('advanced');
+          setImpactTab('funnel');
+          setMobileTab('settings');
+          break;
+      }
+    },
+    [strategy, issueInspectorCommand]
+  );
+
+  // Clicker (PageDown / PageUp / ArrowRight / ArrowLeft) & Keyboard (ArrowDown / ArrowUp / Escape)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
       if (e.key === 'Escape') {
         setComparisonOpen(false);
         setDataSourcesOpen(false);
+        if (stepRef.current > 0) {
+          applyPresentationStep(0);
+        }
+        return;
+      }
+
+      // Let normal users interact with inputs, sliders, dropdowns, and data sources modal freely
+      if (dataSourcesOpen) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'SELECT' ||
+        tag === 'TEXTAREA' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        applyPresentationStep(stepRef.current + 1);
+      } else if (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'ArrowLeft') {
+        if (stepRef.current > 0) {
+          e.preventDefault();
+          applyPresentationStep(stepRef.current - 1);
+        }
       }
     };
+
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [applyPresentationStep, dataSourcesOpen]);
 
   const handleOpenStoreMap = () => {
     setMobileTab('city');
     setCenterViewMode((prev) => (prev === 'usmap' ? 'city3d' : 'usmap'));
   };
+
+  // Visual spotlight choreography for Desktop/Tablet presentation steps
+  const leftFocused = presentationStep === 1 || presentationStep === 12;
+  const centerFocused =
+    presentationStep === 2 || presentationStep === 4 || presentationStep === 5;
+  const rightFocused =
+    presentationStep === 3 ||
+    presentationStep === 6 ||
+    presentationStep === 8 ||
+    presentationStep === 12;
+
+  const leftDimmed =
+    presentationStep === 2 ||
+    presentationStep === 3 ||
+    presentationStep === 6;
+  const centerDimmed =
+    presentationStep === 1 ||
+    presentationStep === 3 ||
+    presentationStep === 6 ||
+    presentationStep === 12;
+  const rightDimmed =
+    presentationStep === 1 ||
+    presentationStep === 2;
+
+  const impactHighlightTarget: ImpactHighlightTarget =
+    presentationStep === 6
+      ? 'hero_kpi'
+      : presentationStep === 7
+        ? 'budget_alert'
+        : presentationStep === 8
+          ? 'budget_exact'
+          : null;
+
+  const panelFocusClass = (focused: boolean, dimmed: boolean) =>
+    `transition-all duration-500 ease-out rounded-xl ${
+      focused
+        ? 'relative z-30 lg:scale-[1.025] shadow-[0_18px_40px_rgba(25,61,49,0.22)] ring-2 ring-[#809B60]'
+        : dimmed
+          ? 'opacity-40 lg:scale-[0.985]'
+          : 'opacity-100 scale-100'
+    }`;
 
   return (
     <div className="h-[100dvh] md:h-auto md:min-h-screen lg:h-screen flex flex-col bg-[#EEF1EA] text-[#193D31] overflow-hidden md:overflow-visible lg:overflow-hidden">
@@ -53,17 +354,30 @@ export default function App() {
         onReset={() => {
           strategy.resetAll();
           setCenterViewMode('city3d');
+          setSettingsTab('core');
+          setImpactTab('summary');
+          setPresentationStep(0);
+          issueInspectorCommand('clear');
         }}
         onOpenDataSources={() => setDataSourcesOpen(true)}
+        presentationStep={presentationStep}
+        totalPresentationSteps={TOTAL_PRESENTATION_STEPS}
+        onStartPresentation={() => applyPresentationStep(1)}
+        onPrevPresentationStep={() => applyPresentationStep(presentationStep - 1)}
+        onNextPresentationStep={() => applyPresentationStep(presentationStep + 1)}
+        onExitPresentation={() => applyPresentationStep(0)}
       />
 
       {/* Responsive Workspace: Mobile Tabs | Tablet Top Stage + 2-Col | Desktop 3-Col */}
-      <main className="flex-1 min-h-0 p-2 sm:p-2.5 xl:p-3 flex flex-col md:grid md:grid-cols-2 lg:grid-cols-[260px_minmax(0,1fr)_260px] xl:grid-cols-[23%_minmax(0,1fr)_23%] gap-2.5 xl:gap-3 overflow-hidden md:overflow-visible lg:overflow-hidden">
+      <main className="flex-1 min-h-0 p-2 sm:p-2.5 xl:p-3 flex flex-col md:grid md:grid-cols-2 lg:grid-cols-[260px_minmax(0,1fr)_260px] xl:grid-cols-[23%_minmax(0,1fr)_23%] gap-2.5 xl:gap-3 overflow-hidden md:overflow-visible">
         {/* Left on Desktop / Bottom-Left on Tablet / Tab 2 on Mobile: Strategy Settings */}
         <div
           className={`${
             mobileTab === 'settings' ? 'flex flex-col flex-1 min-h-0 gap-2' : 'hidden'
-          } md:block md:order-2 lg:order-1 md:h-[580px] lg:h-auto lg:min-h-0`}
+          } md:block md:order-2 lg:order-1 md:h-[580px] lg:h-auto lg:min-h-0 ${panelFocusClass(
+            leftFocused,
+            leftDimmed
+          )}`}
         >
           {/* Mobile-only live KPI strip so slider adjustments show instant results */}
           <div className="md:hidden shrink-0 bg-[#193D31] text-[#FCFCF8] rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
@@ -104,6 +418,9 @@ export default function App() {
               onUpdateAdvancedParam={strategy.updateAdvancedParam}
               onResetAdvancedParams={strategy.resetAdvancedParams}
               onDismissBudgetNotice={strategy.dismissBudgetNotice}
+              activeTab={settingsTab}
+              onTabChange={setSettingsTab}
+              highlightBudgetMatch={presentationStep === 7}
             />
           </div>
         </div>
@@ -112,7 +429,10 @@ export default function App() {
         <div
           className={`${
             mobileTab === 'city' ? 'flex flex-1 min-h-0' : 'hidden'
-          } md:flex md:order-1 md:col-span-2 md:h-[460px] lg:order-2 lg:col-span-1 lg:h-auto lg:min-h-0`}
+          } md:flex md:order-1 md:col-span-2 md:h-[460px] lg:order-2 lg:col-span-1 lg:h-auto lg:min-h-0 ${panelFocusClass(
+            centerFocused,
+            centerDimmed
+          )}`}
         >
           <LiveCityViewport
             scope={strategy.input.scope}
@@ -124,6 +444,8 @@ export default function App() {
             viewMode={centerViewMode}
             onChangeViewMode={setCenterViewMode}
             onSelectScope={strategy.selectScope}
+            inspectorCommand={inspectorCommand}
+            highlightLegend={presentationStep === 4}
           />
         </div>
 
@@ -133,12 +455,18 @@ export default function App() {
             mobileTab === 'impact'
               ? 'flex flex-col flex-1 min-h-0 gap-2 overflow-y-auto bac-scroll'
               : 'hidden'
-          } md:block md:order-3 md:h-[580px] lg:h-auto lg:min-h-0 lg:overflow-visible`}
+          } md:block md:order-3 md:h-[580px] lg:h-auto lg:min-h-0 lg:overflow-visible ${panelFocusClass(
+            rightFocused,
+            rightDimmed
+          )}`}
         >
           <div className="md:h-full">
             <EstimatedImpactPanel
               input={strategy.input}
               output={strategy.output}
+              activeTab={impactTab}
+              onTabChange={setImpactTab}
+              highlightTarget={impactHighlightTarget}
             />
           </div>
           <div className="md:hidden shrink-0 rounded-xl overflow-hidden border border-[#D4DDD0]">

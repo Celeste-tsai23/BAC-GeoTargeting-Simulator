@@ -31,6 +31,9 @@ interface CampaignSettingsPanelProps {
   ) => void;
   onResetAdvancedParams: () => void;
   onDismissBudgetNotice: () => void;
+  activeTab?: 'core' | 'advanced';
+  onTabChange?: (tab: 'core' | 'advanced') => void;
+  highlightBudgetMatch?: boolean;
 }
 
 const SCENARIO_LABELS: Record<ScenarioKey, string> = {
@@ -63,8 +66,12 @@ export function CampaignSettingsPanel({
   onUpdateAdvancedParam,
   onResetAdvancedParams,
   onDismissBudgetNotice,
+  activeTab,
+  onTabChange,
+  highlightBudgetMatch = false,
 }: CampaignSettingsPanelProps) {
-  const [settingsTab, setSettingsTab] = useState<'core' | 'advanced'>('core');
+  const [internalTab, setInternalTab] = useState<'core' | 'advanced'>('core');
+  const settingsTab = activeTab ?? internalTab;
   const [editingBudget, setEditingBudget] = useState(false);
   const [budgetDraft, setBudgetDraft] = useState('');
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -99,7 +106,8 @@ export function CampaignSettingsPanel({
   const baselineFreqPct = ((1 - 1) / (5 - 1)) * 100;
 
   const switchTab = (next: 'core' | 'advanced') => {
-    setSettingsTab(next);
+    setInternalTab(next);
+    onTabChange?.(next);
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
@@ -212,7 +220,11 @@ export function CampaignSettingsPanel({
                   <button
                     type="button"
                     onClick={onMatchRequiredBudget}
-                    className="text-[11px] font-semibold text-[#244B3D] underline underline-offset-2 hover:text-[#193D31] cursor-pointer whitespace-nowrap"
+                    className={`text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                      highlightBudgetMatch
+                        ? 'px-2 py-0.5 rounded bg-[#193D31] text-[#FCFCF8] ring-2 ring-[#809B60] shadow-sm'
+                        : 'text-[#244B3D] underline underline-offset-2 hover:text-[#193D31]'
+                    }`}
                   >
                     帶入足額預算
                   </button>

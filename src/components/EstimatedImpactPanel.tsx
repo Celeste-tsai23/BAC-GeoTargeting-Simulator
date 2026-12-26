@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Info } from 'lucide-react';
 import { geoData } from '../data';
 import type { StrategyInput, StrategyOutput } from '../data/types';
@@ -11,24 +11,48 @@ import {
   formatSignedPercentPoints,
 } from '../utils/formatters';
 
+export type ImpactHighlightTarget = 'hero_kpi' | 'budget_alert' | 'budget_exact' | null;
+
 interface EstimatedImpactPanelProps {
   input: StrategyInput;
   output: StrategyOutput;
+  activeTab?: 'summary' | 'funnel';
+  onTabChange?: (tab: 'summary' | 'funnel') => void;
+  highlightTarget?: ImpactHighlightTarget;
 }
 
-export function EstimatedImpactPanel({ input, output }: EstimatedImpactPanelProps) {
-  const [impactTab, setImpactTab] = useState<'summary' | 'funnel'>('summary');
+export function EstimatedImpactPanel({
+  input,
+  output,
+  activeTab,
+  onTabChange,
+  highlightTarget = null,
+}: EstimatedImpactPanelProps) {
+  const [internalTab, setInternalTab] = useState<'summary' | 'funnel'>('summary');
+  const impactTab = activeTab ?? internalTab;
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const heroKpiRef = useRef<HTMLDivElement | null>(null);
+  const statusNoticeRef = useRef<HTMLDivElement | null>(null);
 
   const isNegativeContribution = output.netContribution < 0;
   const kpiBlockBg = isNegativeContribution ? 'bg-[#B85C50]' : 'bg-[#244B3D]';
 
   const switchTab = (next: 'summary' | 'funnel') => {
-    setImpactTab(next);
+    setInternalTab(next);
+    onTabChange?.(next);
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
   };
+
+  useEffect(() => {
+    if (impactTab !== 'summary') return;
+    if (highlightTarget === 'hero_kpi') {
+      heroKpiRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (highlightTarget === 'budget_alert' || highlightTarget === 'budget_exact') {
+      statusNoticeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [highlightTarget, impactTab]);
 
   return (
     <aside
@@ -160,7 +184,14 @@ export function EstimatedImpactPanel({ input, output }: EstimatedImpactPanelProp
             </div>
 
             {/* Hero KPI Block (Mandatory label preserved verbatim) */}
-            <div className={`${kpiBlockBg} text-[#FCFCF8] rounded-xl px-3.5 py-3 transition-colors`}>
+            <div
+              ref={heroKpiRef}
+              className={`${kpiBlockBg} text-[#FCFCF8] rounded-xl px-3.5 py-3 transition-all duration-500 ${
+                highlightTarget === 'hero_kpi' || highlightTarget === 'budget_exact'
+                  ? 'scale-[1.03] ring-4 ring-[#809B60]/75 shadow-lg'
+                  : ''
+              }`}
+            >
               <p className="text-[11px] font-medium text-[#DCE6DF] leading-snug">
                 增量貢獻占全美20店年化毛利比例
               </p>
@@ -173,47 +204,61 @@ export function EstimatedImpactPanel({ input, output }: EstimatedImpactPanelProp
             </div>
 
             {/* Budget Coverage Status Notice */}
-            {output.budgetStatus === 'zero' && (
-              <div className="flex items-start gap-2 text-[11px] text-[#5B4D35] bg-[#F7F3E8] border border-[#E2D6B8] rounded-lg px-2.5 py-2 leading-snug">
-                <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#A57A2A]" />
-                <p>
-                  <strong className="text-[#193D31]">尚未編列廣告預算：</strong>
-                  曝光、觸及與貢獻皆為 0，商圈潛在客群數維持不變。
-                </p>
-              </div>
-            )}
+            <div ref={statusNoticeRef}>
+              {output.budgetStatus === 'zero' && (
+                <div className="flex items-start gap-2 text-[11px] text-[#5B4D35] bg-[#F7F3E8] border border-[#E2D6B8] rounded-lg px-2.5 py-2 leading-snug">
+                  <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#A57A2A]" />
+                  <p>
+                    <strong className="text-[#193D31]">尚未編列廣告預算：</strong>
+                    曝光、觸及與貢獻皆為 0，商圈潛在客群數維持不變。
+                  </p>
+                </div>
+              )}
 
-            {output.budgetStatus === 'under' && (
-              <div className="flex items-start gap-2 text-[11px] text-[#7A3A32] bg-[#FAF0EE] border border-[#E5C5BF] rounded-lg px-2.5 py-2 leading-snug">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#B85C50]" />
-                <p>
-                  <strong>預算低於足額門檻：</strong>
-                  尚差 <span className="font-mono-num font-semibold">{formatCurrency(output.budgetShortfall)}</span>（目前涵蓋率 {formatRatioPercent(output.coverageRatio, 1)}）。
-                </p>
-              </div>
-            )}
+              {output.budgetStatus === 'under' && (
+                <div
+                  className={`flex items-start gap-2 text-[11px] text-[#7A3A32] bg-[#FAF0EE] border rounded-lg px-2.5 py-2 leading-snug transition-all duration-500 ${
+                    highlightTarget === 'budget_alert'
+                      ? 'border-[#C62828] ring-2 ring-[#E53935]/70 scale-[1.02] shadow-md'
+                      : 'border-[#E5C5BF]'
+                  }`}
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#B85C50]" />
+                  <p>
+                    <strong>預算低於足額門檻：</strong>
+                    尚差 <span className="font-mono-num font-semibold">{formatCurrency(output.budgetShortfall)}</span>（目前涵蓋率 {formatRatioPercent(output.coverageRatio, 1)}）。
+                  </p>
+                </div>
+              )}
 
-            {output.budgetStatus === 'exact' && (
-              <div className="flex items-start gap-2 text-[11px] text-[#244B3D] bg-[#EEF4E8] border border-[#CEDCC3] rounded-lg px-2.5 py-2 leading-snug">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#668448]" />
-                <p>
-                  <strong>已達足額投放門檻：</strong>
-                  剛好滿足完整涵蓋所需預算 {formatCurrency(output.requiredBudget, 2)}。
-                </p>
-              </div>
-            )}
+              {output.budgetStatus === 'exact' && (
+                <div
+                  className={`flex items-start gap-2 text-[11px] text-[#244B3D] bg-[#EEF4E8] border rounded-lg px-2.5 py-2 leading-snug transition-all duration-500 ${
+                    highlightTarget === 'budget_exact'
+                      ? 'border-[#527439] ring-2 ring-[#809B60]/80 scale-[1.02] shadow-sm'
+                      : 'border-[#CEDCC3]'
+                  }`}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#668448]" />
+                  <p>
+                    <strong>已達足額投放門檻：</strong>
+                    剛好滿足完整涵蓋所需預算 {formatCurrency(output.requiredBudget, 2)}。
+                  </p>
+                </div>
+              )}
 
-            {output.budgetStatus === 'excess' && (
-              <div className="flex items-start gap-2 text-[11px] text-[#5B4D35] bg-[#F8F4E7] border border-[#E3D5AF] rounded-lg px-2.5 py-2 leading-snug">
-                <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#B8882C]" />
-                <p>
-                  <strong className="text-[#193D31]">
-                    尚有 {formatCurrency(output.unusedBudget)} 預算未動用：
-                  </strong>
-                  已達設定曝光上限，多餘預算不會額外計入業績。
-                </p>
-              </div>
-            )}
+              {output.budgetStatus === 'excess' && (
+                <div className="flex items-start gap-2 text-[11px] text-[#5B4D35] bg-[#F8F4E7] border border-[#E3D5AF] rounded-lg px-2.5 py-2 leading-snug">
+                  <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#B8882C]" />
+                  <p>
+                    <strong className="text-[#193D31]">
+                      尚有 {formatCurrency(output.unusedBudget)} 預算未動用：
+                    </strong>
+                    已達設定曝光上限，多餘預算不會額外計入業績。
+                  </p>
+                </div>
+              )}
+            </div>
 
             {/* Direct CTA to view Full Funnel & Precision Details */}
             <button
