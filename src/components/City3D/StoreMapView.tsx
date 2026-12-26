@@ -340,7 +340,7 @@ export function StoreMapView({
       </div>
 
       {/* Compact 7-Store Quick Jump Cards — clicking jumps straight into that store's 3D city */}
-      <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5 shrink-0">
+      <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-3 gap-1.5 shrink-0">
         {geoData.stores.map((s) => {
           const active = currentScope === s.id;
           return (

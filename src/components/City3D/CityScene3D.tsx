@@ -320,9 +320,10 @@ export function CityScene3D({
     const aspect = width / height;
 
     const getDefaultZoomForAspect = (a: number) => {
-      if (a < 0.78) return 0.66;
-      if (a < 0.96) return 0.8;
-      if (a < 1.15) return 0.94;
+      if (a < 0.65) return 0.68;
+      if (a < 0.82) return 0.76;
+      if (a < 0.98) return 0.86;
+      if (a < 1.15) return 0.96;
       return 1.08;
     };
 

@@ -224,7 +224,7 @@ export function LiveCityViewport({
                 aria-label={isCrowdMoving ? '暫停人流移動' : '繼續人流移動'}
               >
                 {isCrowdMoving ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                <span className="sm:hidden xl:inline">{isCrowdMoving ? '暫停' : '播放'}</span>
+                <span className="sm:hidden 2xl:inline">{isCrowdMoving ? '暫停' : '播放'}</span>
               </button>
 
               <button
@@ -235,7 +235,7 @@ export function LiveCityViewport({
                 aria-label="重設 3D 視角"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span className="sm:hidden xl:inline">視角</span>
+                <span className="sm:hidden 2xl:inline">視角</span>
               </button>
             </div>
           )}
@@ -301,13 +301,13 @@ export function LiveCityViewport({
       {/* Solid Non-Overlapping Footer Legend Bar in 3D Mode */}
       {viewMode === 'city3d' && (
         <div
-          className={`shrink-0 border-t px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 transition-all duration-500 ${
+          className={`shrink-0 border-t px-3 py-2 flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-1.5 transition-all duration-500 ${
             highlightLegend
               ? 'bg-[#FFFDF5] border-[#E53935] ring-2 ring-inset ring-[#E53935]/55'
               : 'bg-[#F7F9F4] border-[#CBD4C3]'
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between sm:justify-start gap-x-2 gap-y-1 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between 2xl:justify-start gap-x-2 gap-y-1 text-[11px]">
             <span className="inline-flex items-center gap-1.5 bg-[#193D31] text-[#FCFCF8] px-2.5 py-0.5 rounded-md font-semibold whitespace-nowrap">
               <span className="font-mono-num">{radiusKm} km</span>
               <span>{scope === 'all' ? '商圈半徑' : scope}</span>
@@ -315,7 +315,7 @@ export function LiveCityViewport({
             <span className="text-[#566C60]">點選門市、地標或人物查看資訊</span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-x-2.5 gap-y-1 text-[11px] text-[#264236]">
+          <div className="flex flex-wrap items-center justify-between 2xl:justify-end gap-x-2.5 gap-y-1 text-[11px] text-[#264236]">
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
               <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
                 <circle cx="6" cy="6" r="4.5" fill="#E53935" stroke="#8E1917" strokeWidth="1.2" />

@@ -236,7 +236,7 @@ export default function App() {
           setMobileTab('city');
           break;
 
-        // 12: 同時展示並聚焦左側「進階參數」與右側「漏斗明細」
+        // 12: 同時展示並聚焦左側「進階參數」與右側「行銷漏斗 / 漏斗明細」
         case 12:
           strategy.applyScenarioPreset({
             scope: 'Nevada',
@@ -248,8 +248,8 @@ export default function App() {
           issueInspectorCommand('clear');
           setCenterViewMode('city3d');
           setSettingsTab('advanced');
-          setImpactTab('funnel');
-          setMobileTab('settings');
+          setImpactTab('summary');
+          setMobileTab('impact');
           break;
       }
     },
@@ -333,16 +333,29 @@ export default function App() {
         ? 'budget_alert'
         : presentationStep === 8
           ? 'budget_exact'
-          : null;
+          : presentationStep === 12
+            ? 'funnel'
+            : null;
 
-  const panelFocusClass = (focused: boolean, dimmed: boolean) =>
-    `transition-all duration-500 ease-out rounded-xl ${
+  const panelFocusClass = (
+    focused: boolean,
+    dimmed: boolean,
+    origin: 'left' | 'center' | 'right'
+  ) => {
+    const originClass =
+      origin === 'left'
+        ? 'lg:origin-left'
+        : origin === 'right'
+          ? 'lg:origin-right'
+          : 'lg:origin-center';
+    return `transition-all duration-500 ease-out rounded-xl ${originClass} ${
       focused
-        ? 'relative z-30 lg:scale-[1.025] shadow-[0_18px_40px_rgba(25,61,49,0.22)] ring-2 ring-[#809B60]'
+        ? 'relative z-30 lg:scale-[1.02] shadow-[0_18px_40px_rgba(25,61,49,0.22)] ring-2 ring-[#809B60]'
         : dimmed
           ? 'opacity-40 lg:scale-[0.985]'
           : 'opacity-100 scale-100'
     }`;
+  };
 
   return (
     <div className="h-[100dvh] md:h-auto md:min-h-screen lg:h-screen flex flex-col bg-[#EEF1EA] text-[#193D31] overflow-hidden md:overflow-visible lg:overflow-hidden">
@@ -368,15 +381,16 @@ export default function App() {
         onExitPresentation={() => applyPresentationStep(0)}
       />
 
-      {/* Responsive Workspace: Mobile Tabs | Tablet Top Stage + 2-Col | Desktop 3-Col */}
-      <main className="flex-1 min-h-0 p-2 sm:p-2.5 xl:p-3 flex flex-col md:grid md:grid-cols-2 lg:grid-cols-[260px_minmax(0,1fr)_260px] xl:grid-cols-[23%_minmax(0,1fr)_23%] gap-2.5 xl:gap-3 overflow-hidden md:overflow-visible">
+      {/* Responsive Workspace: Mobile Tabs | Tablet Top Stage + 2-Col | Desktop 3-Col (compact center 3D map, wider right funnel+KPI panel) */}
+      <main className="flex-1 min-h-0 p-2 sm:p-2.5 xl:p-3 flex flex-col md:grid md:grid-cols-2 lg:grid-cols-[236px_minmax(0,1fr)_356px] xl:grid-cols-[21fr_36fr_43fr] gap-2.5 xl:gap-3 overflow-hidden md:overflow-visible">
         {/* Left on Desktop / Bottom-Left on Tablet / Tab 2 on Mobile: Strategy Settings */}
         <div
           className={`${
             mobileTab === 'settings' ? 'flex flex-col flex-1 min-h-0 gap-2' : 'hidden'
-          } md:block md:order-2 lg:order-1 md:h-[580px] lg:h-auto lg:min-h-0 ${panelFocusClass(
+          } md:block md:order-2 lg:order-1 md:h-[620px] lg:h-auto lg:min-h-0 ${panelFocusClass(
             leftFocused,
-            leftDimmed
+            leftDimmed,
+            'left'
           )}`}
         >
           {/* Mobile-only live KPI strip so slider adjustments show instant results */}
@@ -429,9 +443,10 @@ export default function App() {
         <div
           className={`${
             mobileTab === 'city' ? 'flex flex-1 min-h-0' : 'hidden'
-          } md:flex md:order-1 md:col-span-2 md:h-[460px] lg:order-2 lg:col-span-1 lg:h-auto lg:min-h-0 ${panelFocusClass(
+          } md:flex md:order-1 md:col-span-2 md:h-[440px] lg:order-2 lg:col-span-1 lg:h-auto lg:min-h-0 ${panelFocusClass(
             centerFocused,
-            centerDimmed
+            centerDimmed,
+            'center'
           )}`}
         >
           <LiveCityViewport
@@ -449,15 +464,16 @@ export default function App() {
           />
         </div>
 
-        {/* Right on Desktop / Bottom-Right on Tablet / Tab 3 on Mobile: Financial Impact */}
+        {/* Right on Desktop / Bottom-Right on Tablet / Tab 3 on Mobile: Financial Impact & Live Funnel */}
         <div
           className={`${
             mobileTab === 'impact'
               ? 'flex flex-col flex-1 min-h-0 gap-2 overflow-y-auto bac-scroll'
               : 'hidden'
-          } md:block md:order-3 md:h-[580px] lg:h-auto lg:min-h-0 lg:overflow-visible ${panelFocusClass(
+          } md:block md:order-3 md:h-[620px] lg:h-auto lg:min-h-0 lg:overflow-visible ${panelFocusClass(
             rightFocused,
-            rightDimmed
+            rightDimmed,
+            'right'
           )}`}
         >
           <div className="md:h-full">

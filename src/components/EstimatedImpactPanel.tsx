@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Info } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Info } from 'lucide-react';
 import { geoData } from '../data';
 import type { StrategyInput, StrategyOutput } from '../data/types';
 import {
@@ -10,8 +10,14 @@ import {
   formatRatioPercent,
   formatSignedPercentPoints,
 } from '../utils/formatters';
+import { MarketingFunnelChart } from './MarketingFunnelChart';
 
-export type ImpactHighlightTarget = 'hero_kpi' | 'budget_alert' | 'budget_exact' | null;
+export type ImpactHighlightTarget =
+  | 'hero_kpi'
+  | 'budget_alert'
+  | 'budget_exact'
+  | 'funnel'
+  | null;
 
 interface EstimatedImpactPanelProps {
   input: StrategyInput;
@@ -31,6 +37,7 @@ export function EstimatedImpactPanel({
   const [internalTab, setInternalTab] = useState<'summary' | 'funnel'>('summary');
   const impactTab = activeTab ?? internalTab;
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const funnelCardRef = useRef<HTMLDivElement | null>(null);
   const heroKpiRef = useRef<HTMLDivElement | null>(null);
   const statusNoticeRef = useRef<HTMLDivElement | null>(null);
 
@@ -47,7 +54,9 @@ export function EstimatedImpactPanel({
 
   useEffect(() => {
     if (impactTab !== 'summary') return;
-    if (highlightTarget === 'hero_kpi') {
+    if (highlightTarget === 'funnel') {
+      funnelCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (highlightTarget === 'hero_kpi') {
       heroKpiRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } else if (highlightTarget === 'budget_alert' || highlightTarget === 'budget_exact') {
       statusNoticeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -60,7 +69,7 @@ export function EstimatedImpactPanel({
       aria-label="預估效益試算"
     >
       {/* Header + Instant View Switcher */}
-      <div className="px-3.5 xl:px-4 pt-3 pb-2.5 border-b border-[#E7ECE3] shrink-0">
+      <div className="px-3.5 xl:px-4 pt-2.5 pb-2 border-b border-[#E7ECE3] shrink-0">
         <div className="flex items-baseline justify-between gap-1.5">
           <h2 className="font-display text-xs xl:text-sm font-bold tracking-wide text-[#193D31] truncate">
             預估效益試算
@@ -68,7 +77,7 @@ export function EstimatedImpactPanel({
           <span className="text-[11px] text-[#5B7065] shrink-0">年度估算</span>
         </div>
 
-        <div className="mt-2 grid grid-cols-2 gap-1 p-0.5 bg-[#EAEFE6] rounded-lg">
+        <div className="mt-1.5 grid grid-cols-2 gap-1 p-0.5 bg-[#EAEFE6] rounded-lg">
           <button
             type="button"
             onClick={() => switchTab('summary')}
@@ -83,10 +92,12 @@ export function EstimatedImpactPanel({
           <button
             type="button"
             onClick={() => switchTab('funnel')}
-            className={`py-1.5 md:py-1 text-xs md:text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
+            className={`py-1.5 md:py-1 text-xs md:text-[11px] font-semibold rounded-md transition-all cursor-pointer ${
               impactTab === 'funnel'
                 ? 'bg-[#193D31] text-[#FCFCF8]'
-                : 'text-[#395347] hover:text-[#193D31]'
+                : highlightTarget === 'funnel'
+                  ? 'bg-[#FFFDF5] text-[#193D31] ring-2 ring-[#809B60]'
+                  : 'text-[#395347] hover:text-[#193D31]'
             }`}
           >
             漏斗明細
@@ -97,113 +108,82 @@ export function EstimatedImpactPanel({
       {/* Main Scrollable Content */}
       <div
         ref={scrollRef}
-        className="flex-1 md:overflow-y-auto bac-scroll px-3.5 xl:px-4 py-3 flex flex-col justify-between gap-3"
+        className="flex-1 md:overflow-y-auto bac-scroll px-3 xl:px-3.5 py-2.5 flex flex-col justify-between gap-2.5"
       >
         {impactTab === 'summary' ? (
           <>
-            <div className="space-y-2.5">
-              {/* 1. Potential Buyers */}
-              <div className="pb-2 border-b border-[#EDF1E9]">
-                <div className="flex items-baseline justify-between gap-1.5">
-                  <span className="text-xs font-medium text-[#4A6156]">潛在客群數</span>
-                  <span className="text-[11px] font-mono-num text-[#667A6F] truncate">
-                    商圈人口 {formatInteger(output.population)}
-                  </span>
-                </div>
-                <p className="mt-0.5 font-mono-num text-xl xl:text-2xl font-bold text-[#193D31] leading-tight">
-                  {formatInteger(output.potentialBuyers)}{' '}
-                  <span className="text-xs xl:text-sm font-semibold text-[#4A6156]">人</span>
-                </p>
-              </div>
+            {/* 1. Live Visual Marketing Funnel (Always visible alongside 3D map & KPIs) */}
+            <div ref={funnelCardRef}>
+              <MarketingFunnelChart
+                input={input}
+                output={output}
+                highlighted={highlightTarget === 'funnel'}
+              />
+            </div>
 
-              {/* 2. Estimated Covered Reach */}
-              <div className="pb-2 border-b border-[#EDF1E9]">
-                <div className="flex items-baseline justify-between gap-1.5">
-                  <span className="text-xs font-medium text-[#4A6156]">預估觸及人數</span>
-                  <span className="text-[11px] font-mono-num font-semibold text-[#3C5B44] shrink-0">
-                    涵蓋 {formatRatioPercent(output.coverageRatio, 1)}
-                  </span>
-                </div>
-                <p className="mt-0.5 font-mono-num text-xl xl:text-2xl font-bold text-[#193D31] leading-tight">
-                  {formatInteger(output.reach)}{' '}
-                  <span className="text-xs xl:text-sm font-semibold text-[#4A6156]">人</span>
-                </p>
-              </div>
-
-              {/* 3. Annual Impressions */}
-              <div className="pb-2 border-b border-[#EDF1E9]">
-                <div className="flex items-baseline justify-between gap-1.5">
-                  <span className="text-xs font-medium text-[#4A6156]">年度總曝光</span>
-                  <span className="text-[11px] font-mono-num text-[#667A6F] shrink-0">
-                    媒體費 {formatCurrency(output.spend)}
-                  </span>
-                </div>
-                <p className="mt-0.5 font-mono-num text-xl xl:text-2xl font-bold text-[#193D31] leading-tight">
-                  {formatInteger(output.impressions)}{' '}
-                  <span className="text-xs xl:text-sm font-semibold text-[#4A6156]">次</span>
-                </p>
-              </div>
-
-              {/* 4. Incremental New Customers */}
-              <div className="pb-2 border-b border-[#EDF1E9]">
-                <div className="flex items-baseline justify-between gap-1.5">
-                  <span className="text-xs font-medium text-[#4A6156]">淨增新客數</span>
-                  <span className="text-[11px] font-mono-num text-[#667A6F] shrink-0">
-                    {output.newCustomerLiftRatio !== null
-                      ? `年增 +${formatDecimal(output.newCustomerLiftRatio * 100, 2)}%`
-                      : 'N/A'}
-                  </span>
-                </div>
-                <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-                  <p className="font-mono-num text-xl xl:text-2xl font-bold text-[#193D31] leading-tight">
-                    {formatInteger(output.incrementalNewCustomers)}{' '}
-                    <span className="text-xs xl:text-sm font-semibold text-[#4A6156]">人</span>
-                  </p>
-                  <span className="text-[11px] font-mono-num text-[#667A6F]">
-                    ({formatDecimal(output.incrementalNewCustomers, 2)})
-                  </span>
-                </div>
-              </div>
-
-              {/* 5. Net Incremental Contribution */}
-              <div>
-                <div className="flex items-baseline justify-between gap-1.5">
-                  <span className="text-xs font-medium text-[#4A6156]">淨增量貢獻</span>
-                  <span className="text-[11px] font-mono-num text-[#667A6F] shrink-0">
-                    增量毛利 {formatCurrency(output.incrementalGrossProfit)}
+            {/* 2. Financial Summary Mini-Grid */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-lg border border-[#E3EAE0] bg-[#F6F9F3] px-2.5 py-2">
+                <div className="flex items-baseline justify-between gap-1">
+                  <span className="text-[11px] font-medium text-[#4A6156]">淨增量貢獻</span>
+                  <span className="text-[10px] font-mono-num text-[#667A6F] truncate">
+                    毛利 {formatCurrency(output.incrementalGrossProfit)}
                   </span>
                 </div>
                 <p
-                  className={`mt-0.5 font-mono-num text-xl xl:text-2xl font-bold leading-tight ${
+                  className={`mt-0.5 font-mono-num text-lg xl:text-xl font-bold leading-tight ${
                     isNegativeContribution ? 'text-[#B85C50]' : 'text-[#193D31]'
                   }`}
                 >
                   {formatCurrency(output.netContribution)}
                 </p>
               </div>
+
+              <div className="rounded-lg border border-[#E3EAE0] bg-[#F6F9F3] px-2.5 py-2">
+                <div className="flex items-baseline justify-between gap-1">
+                  <span className="text-[11px] font-medium text-[#4A6156]">實際媒體費</span>
+                  <span className="text-[10px] font-mono-num font-semibold text-[#3C5B44] shrink-0">
+                    {output.grossProfitPerDollar !== null
+                      ? `投報 ${output.grossProfitPerDollar.toFixed(2)}x`
+                      : 'N/A'}
+                  </span>
+                </div>
+                <div className="mt-0.5 flex items-baseline justify-between gap-1">
+                  <p className="font-mono-num text-lg xl:text-xl font-bold text-[#193D31] leading-tight">
+                    {formatCurrency(output.spend)}
+                  </p>
+                  <span className="text-[10px] font-mono-num text-[#667A6F] shrink-0">
+                    {output.newCustomerLiftRatio !== null
+                      ? `新客 +${formatDecimal(output.newCustomerLiftRatio * 100, 1)}%`
+                      : ''}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            {/* Hero KPI Block (Mandatory label preserved verbatim) */}
+            {/* 3. Hero KPI Block (Mandatory label preserved verbatim) */}
             <div
               ref={heroKpiRef}
-              className={`${kpiBlockBg} text-[#FCFCF8] rounded-xl px-3.5 py-3 transition-all duration-500 ${
+              className={`${kpiBlockBg} text-[#FCFCF8] rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 transition-all duration-500 ${
                 highlightTarget === 'hero_kpi' || highlightTarget === 'budget_exact'
-                  ? 'scale-[1.03] ring-4 ring-[#809B60]/75 shadow-lg'
+                  ? 'scale-[1.02] ring-4 ring-[#809B60]/75 shadow-lg'
                   : ''
               }`}
             >
-              <p className="text-[11px] font-medium text-[#DCE6DF] leading-snug">
-                增量貢獻占全美20店年化毛利比例
-              </p>
-              <p className="mt-1 font-mono-num text-3xl xl:text-4xl font-bold tracking-tight leading-none">
+              <div className="min-w-0">
+                <p className="text-[11px] xl:text-xs font-medium text-[#DCE6DF] leading-snug">
+                  增量貢獻占全美20店年化毛利比例
+                </p>
+                <p className="mt-0.5 text-[10px] text-[#C5D5CA] leading-snug">
+                  分母：全美 20 店年化毛利 {formatCurrency(geoData.constants.usAnnualizedGrossProfit)}
+                </p>
+              </div>
+              <p className="font-mono-num text-3xl xl:text-[34px] font-bold tracking-tight leading-none shrink-0">
                 {formatSignedPercentPoints(output.impactPercentage, 2)}
-              </p>
-              <p className="mt-1.5 text-[10px] text-[#C5D5CA] leading-snug">
-                分母：全美 20 店年化毛利 {formatCurrency(geoData.constants.usAnnualizedGrossProfit)}
               </p>
             </div>
 
-            {/* Budget Coverage Status Notice */}
+            {/* 4. Budget Coverage Status Notice */}
             <div ref={statusNoticeRef}>
               {output.budgetStatus === 'zero' && (
                 <div className="flex items-start gap-2 text-[11px] text-[#5B4D35] bg-[#F7F3E8] border border-[#E2D6B8] rounded-lg px-2.5 py-2 leading-snug">
@@ -219,7 +199,7 @@ export function EstimatedImpactPanel({
                 <div
                   className={`flex items-start gap-2 text-[11px] text-[#7A3A32] bg-[#FAF0EE] border rounded-lg px-2.5 py-2 leading-snug transition-all duration-500 ${
                     highlightTarget === 'budget_alert'
-                      ? 'border-[#C62828] ring-2 ring-[#E53935]/70 scale-[1.02] shadow-md'
+                      ? 'border-[#C62828] ring-2 ring-[#E53935]/70 scale-[1.015] shadow-md'
                       : 'border-[#E5C5BF]'
                   }`}
                 >
@@ -235,7 +215,7 @@ export function EstimatedImpactPanel({
                 <div
                   className={`flex items-start gap-2 text-[11px] text-[#244B3D] bg-[#EEF4E8] border rounded-lg px-2.5 py-2 leading-snug transition-all duration-500 ${
                     highlightTarget === 'budget_exact'
-                      ? 'border-[#527439] ring-2 ring-[#809B60]/80 scale-[1.02] shadow-sm'
+                      ? 'border-[#527439] ring-2 ring-[#809B60]/80 scale-[1.015] shadow-sm'
                       : 'border-[#CEDCC3]'
                   }`}
                 >
@@ -259,16 +239,6 @@ export function EstimatedImpactPanel({
                 </div>
               )}
             </div>
-
-            {/* Direct CTA to view Full Funnel & Precision Details */}
-            <button
-              type="button"
-              onClick={() => switchTab('funnel')}
-              className="w-full min-h-[42px] md:min-h-0 flex items-center justify-between px-3 py-2 text-xs font-semibold text-[#193D31] bg-[#EDF2E7] hover:bg-[#E1EAD8] border border-[#CFD9C7] rounded-lg transition-colors cursor-pointer"
-            >
-              <span>查看轉換漏斗與單客拆解</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
           </>
         ) : (
           /* Funnel & Exact Precision View */
