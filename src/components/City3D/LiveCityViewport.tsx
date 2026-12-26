@@ -31,6 +31,7 @@ interface LiveCityViewportProps {
   onSelectScope: (scope: ScopeId) => void;
   inspectorCommand?: InspectorCommand | null;
   highlightLegend?: boolean;
+  forcePaused?: boolean;
 }
 
 export function LiveCityViewport({
@@ -45,6 +46,7 @@ export function LiveCityViewport({
   onSelectScope,
   inspectorCommand = null,
   highlightLegend = false,
+  forcePaused = false,
 }: LiveCityViewportProps) {
   const selectedStore = getStoreById(scope);
   const scopeSubtitle = selectedStore
@@ -261,6 +263,7 @@ export function LiveCityViewport({
               monthlyFrequency={monthlyFrequency}
               spend={spend}
               isCrowdMoving={isCrowdMoving}
+              forcePaused={forcePaused}
               selectedCitizenIndex={selectedCitizenIndex}
               storeSelected={storeSelected}
               selectedLandmarkId={selectedLandmark?.id ?? null}

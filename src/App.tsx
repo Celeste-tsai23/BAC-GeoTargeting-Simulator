@@ -461,6 +461,7 @@ export default function App() {
             onSelectScope={strategy.selectScope}
             inspectorCommand={inspectorCommand}
             highlightLegend={presentationStep === 4}
+            forcePaused={presentationStep > 0 && (centerDimmed || comparisonOpen)}
           />
         </div>
 

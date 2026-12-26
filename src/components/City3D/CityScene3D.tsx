@@ -30,6 +30,7 @@ export interface CityScene3DProps {
   monthlyFrequency: number;
   spend: number;
   isCrowdMoving: boolean;
+  forcePaused?: boolean;
   selectedCitizenIndex: number | null;
   storeSelected: boolean;
   selectedLandmarkId: string | null;
@@ -226,6 +227,7 @@ export function CityScene3D({
   monthlyFrequency,
   spend,
   isCrowdMoving,
+  forcePaused = false,
   selectedCitizenIndex,
   storeSelected,
   selectedLandmarkId,
@@ -244,6 +246,7 @@ export function CityScene3D({
     monthlyFrequency,
     spend,
     isCrowdMoving,
+    forcePaused,
     citizensRuntime,
     selectedCitizenIndex,
     storeSelected,
@@ -256,6 +259,7 @@ export function CityScene3D({
     monthlyFrequency,
     spend,
     isCrowdMoving,
+    forcePaused,
     citizensRuntime,
     selectedCitizenIndex,
     storeSelected,
@@ -1175,9 +1179,12 @@ export function CityScene3D({
         monthlyFrequency: freq,
         spend: currentSpend,
         isCrowdMoving: moving,
+        forcePaused: maskedPaused,
       } = stateRef.current;
 
-      if (!prefersReducedMotion) {
+      const animationSuspended = maskedPaused || prefersReducedMotion;
+
+      if (!animationSuspended) {
         ambientSec += dt;
 
         // State landmark ambient animations (Zero GC!)
@@ -1205,7 +1212,7 @@ export function CityScene3D({
         }
       }
 
-      if (moving && !prefersReducedMotion) {
+      if (moving && !animationSuspended) {
         crowdClockSec += dt;
         updateCitizensFrame(crowdClockSec, false);
       }
@@ -1214,7 +1221,7 @@ export function CityScene3D({
       currentWorldRadius = THREE.MathUtils.damp(currentWorldRadius, targetWorldR, 9, dt);
       radiusGroup.scale.set(currentWorldRadius, 1, currentWorldRadius);
 
-      if (currentSpend > 0 && !prefersReducedMotion) {
+      if (currentSpend > 0 && !animationSuspended) {
         const speed = 0.28 + (freq - 1) * 0.14;
         pulsePhase = (pulsePhase + dt * speed) % 1;
         const p1 = pulsePhase;
