@@ -4,7 +4,7 @@
 
 **Demo：** https://celeste-tsai23.github.io/BAC-GeoTargeting-Simulator/
 
-![介面截圖](docs/screenshot.png)
+![介面截圖](public/assets/aistudio/UI_Reference_43b0a042.png)
 
 ## 背景
 
